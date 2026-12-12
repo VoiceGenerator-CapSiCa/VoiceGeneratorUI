@@ -5,7 +5,7 @@ export type JobStatusEvent = {
   progress?: number;
 };
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:3000/api/v1";
+const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3000/api/v1";
 
 export function subscribeToJob(jobId: string, onStatus: (event: JobStatusEvent) => void, onError?: () => void): () => void {
   const source = new EventSource(`${apiBaseUrl}/jobs/${encodeURIComponent(jobId)}/events`, { withCredentials: true });
