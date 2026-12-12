@@ -1,9 +1,11 @@
 "use client";
 
 import { ChangeEvent, DragEvent, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Check, CloudUpload, Sparkles } from "lucide-react";
 
 export function CreateCaptionsForm() {
+  const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [projectName, setProjectName] = useState("");
   const [language, setLanguage] = useState("si-en");
@@ -61,7 +63,7 @@ export function CreateCaptionsForm() {
 
       <div className="create-card-footer">
         <p>Prototype transcription uses sample captions.</p>
-        <button className="button button-primary" type="button" disabled={!file || !projectName.trim()} onClick={() => setIsGenerated(true)}>
+        <button className="button button-primary" type="button" disabled={!file || !projectName.trim()} onClick={() => { setIsGenerated(true); router.push("/projects/ella-travel-vlog/processing"); }}>
           {isGenerated ? <><Check size={15} /> Captions generated</> : <><Sparkles size={15} /> Generate captions</>}
         </button>
       </div>

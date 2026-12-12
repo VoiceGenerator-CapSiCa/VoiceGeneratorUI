@@ -1,4 +1,5 @@
 import { MoreHorizontal } from "lucide-react";
+import Link from "next/link";
 import type { Project } from "@/lib/demo-data";
 
 export function ProjectTable({ projects }: { projects: Project[] }) {
@@ -19,7 +20,7 @@ export function ProjectTable({ projects }: { projects: Project[] }) {
             <tr key={project.id}>
               <td>
                 <div className={`project-thumb ${project.thumbnail}`} aria-hidden="true"><span /></div>
-                <div className="project-name"><strong>{project.name}</strong><small>{project.duration}</small></div>
+                <div className="project-name"><Link href={`/projects/${project.id}/editor`}><strong>{project.name}</strong></Link><small>{project.duration}</small></div>
               </td>
               <td>{project.language}</td>
               <td><StatusBadge status={project.status} /></td>

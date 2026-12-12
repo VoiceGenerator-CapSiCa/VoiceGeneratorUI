@@ -45,7 +45,8 @@ export function Sidebar() {
         <p className="sidebar-label">Workspace</p>
         <nav className="sidebar-nav" aria-label="Workspace navigation">
           {navItems.map(({ href, label, icon: Icon }) => {
-            const isActive = pathname === href || (href === "/dashboard" && pathname === "/");
+            const isProjectEditor = href === "/create-captions" && pathname.startsWith("/projects/");
+            const isActive = pathname === href || isProjectEditor || (href === "/dashboard" && pathname === "/");
             return (
               <Link className={`nav-item${isActive ? " is-active" : ""}`} href={href} key={href}>
                 <Icon size={15} strokeWidth={1.8} aria-hidden="true" />
