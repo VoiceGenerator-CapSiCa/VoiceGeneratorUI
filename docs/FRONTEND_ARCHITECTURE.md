@@ -1,5 +1,7 @@
 # Frontend Architecture
 
+The UI uses Next.js App Router with React Server Components by default. The workspace shell is a shared route-group layout; only navigation state and controls that require browser APIs are client components.
+
 ## Principles
 
 - Organize by product feature, not by a single global folder of unrelated components.
@@ -10,11 +12,29 @@
 - Store time as milliseconds in application state and format only at the display/export boundary.
 - Test Sinhala combining characters, copy/paste, cursor movement, line wrapping, and browser rendering.
 
+## Route structure
+
+```text
+src/app/
+  layout.tsx                    root metadata and global styles
+  page.tsx                      redirect to the workspace dashboard
+  (workspace)/
+    layout.tsx                  shared sidebar and top bar
+    dashboard/page.tsx
+    projects/page.tsx
+    create-captions/page.tsx
+    templates/page.tsx
+    usage/page.tsx
+    settings/page.tsx
+```
+
+The route group keeps the shared workspace layout out of the URL while allowing the screens to share navigation, metadata, loading/error boundaries, and future authentication guards.
+
 ## Feature structure
 
 ```text
 src/
-  app/                 router, providers, app-level error boundary
+  app/                 App Router layouts, pages, metadata, and global styles
   components/          small reusable presentation components
   features/
     auth/
@@ -25,14 +45,14 @@ src/
     caption-editor/
     exports/
     subscriptions/
-  lib/                 API client, SSE client, formatting, telemetry
+  lib/                 typed API client, SSE client, demo fixtures, formatting, telemetry
   styles/              design tokens and global styles
   test/                test setup and fixtures
 ```
 
 Each feature owns its views, components, hooks, validation, and tests. Cross-feature dependencies should use explicit public exports rather than importing internal files.
 
-## Data flow
+## Rendering and data flow
 
 ```text
 Route → feature query/mutation → API client → API
@@ -40,7 +60,7 @@ Route → feature query/mutation → API client → API
                          └── SSE status events
 ```
 
-The UI treats the API as the source of truth. After reconnecting to SSE, it refetches the current job state and does not assume that an event was received.
+Pages and stable demo fixtures are server-rendered. Interactive upload, template selection, settings, and active-navigation behavior are isolated in client components. When the API is connected, the UI treats it as the source of truth. After reconnecting to SSE, it refetches the current job state and does not assume that an event was received.
 
 ## Editor rules
 
