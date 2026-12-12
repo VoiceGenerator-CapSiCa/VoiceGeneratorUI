@@ -2,7 +2,8 @@
 
 import { ChangeEvent, DragEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, CloudUpload, Sparkles } from "lucide-react";
+import { CloudUpload, Sparkles } from "lucide-react";
+import { ApiError, projectsApi, startTranscription, uploadMedia } from "@/lib/api/client";
 
 export function CreateCaptionsForm() {
   const router = useRouter();
@@ -10,12 +11,13 @@ export function CreateCaptionsForm() {
   const [projectName, setProjectName] = useState("");
   const [language, setLanguage] = useState("si-en");
   const [isDragging, setIsDragging] = useState(false);
-  const [isGenerated, setIsGenerated] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
   function acceptFile(nextFile: File | undefined) {
     if (!nextFile) return;
     setFile(nextFile);
-    setIsGenerated(false);
+    setError("");
   }
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -26,6 +28,21 @@ export function CreateCaptionsForm() {
     event.preventDefault();
     setIsDragging(false);
     acceptFile(event.dataTransfer.files[0]);
+  }
+
+  async function generateCaptions() {
+    if (!file || !projectName.trim() || busy) return;
+    setBusy(true); setError("");
+    try {
+      const { project } = await projectsApi.create(projectName.trim());
+      const mediaAsset = await uploadMedia(project.id, file);
+      const languageMode = language === "si" ? "SINHALA" : "SINHALA_ENGLISH";
+      const { job } = await startTranscription(project.id, mediaAsset.id, languageMode);
+      sessionStorage.setItem("kathaflow:processing", JSON.stringify({ projectId: project.id, jobId: job.id, fileName: file.name }));
+      router.push(`/projects/${project.id}/processing`);
+    } catch (cause) {
+      setError(cause instanceof ApiError ? cause.message : cause instanceof Error ? cause.message : "Unable to start caption generation.");
+    } finally { setBusy(false); }
   }
 
   return (
@@ -63,8 +80,9 @@ export function CreateCaptionsForm() {
 
       <div className="create-card-footer">
         <p>Prototype transcription uses sample captions.</p>
-        <button className="button button-primary" type="button" disabled={!file || !projectName.trim()} onClick={() => { setIsGenerated(true); router.push("/projects/ella-travel-vlog/processing"); }}>
-          {isGenerated ? <><Check size={15} /> Captions generated</> : <><Sparkles size={15} /> Generate captions</>}
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <button className="button button-primary" type="button" disabled={!file || !projectName.trim() || busy} onClick={() => void generateCaptions()}>
+          <Sparkles size={15} /> {busy ? "Uploading…" : "Generate captions"}
         </button>
       </div>
     </div>

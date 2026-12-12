@@ -2,7 +2,7 @@
 
 Next.js + React + TypeScript web application for the Sinhala Caption AI platform.
 
-The UI communicates only with the versioned API (`/api/v1`) over HTTPS and receives long-running job updates through Server-Sent Events. It never accesses PostgreSQL, Redis, private object storage, FFmpeg, or the Python AI service directly.
+The UI communicates only with the versioned API (`/api/v1`) over HTTPS and receives long-running job updates through the API job-status boundary. It never accesses PostgreSQL, Redis, private object storage, FFmpeg, or the Python AI service directly.
 
 ## Planned feature boundaries
 
@@ -23,4 +23,23 @@ npm install
 npm run dev
 ```
 
-The current workspace screens use typed demo data while the API contracts are being implemented. Set `NEXT_PUBLIC_API_BASE_URL` in `.env.local` when connecting the API.
+Set `NEXT_PUBLIC_API_BASE_URL` in `.env.local`:
+
+```env
+NEXT_PUBLIC_API_BASE_URL=http://localhost:3000/api/v1
+```
+
+Run the API first, then start the UI:
+
+```powershell
+cd ..\VoiceGeneratorAPI
+npm run dev
+
+cd ..\VoiceGeneratorUI
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173/login`, create an account, and then use Create Captions. The flow creates a project, requests presigned upload URLs, uploads directly to object storage, starts the transcription job, polls the job boundary, and opens the caption editor when the worker completes.
+
+For browser uploads, the S3-compatible bucket must allow `PUT` from the UI origin and expose the `ETag` response header. The API must also have `WEB_ORIGIN` set to the exact UI origin so session cookies can be sent with credentials.

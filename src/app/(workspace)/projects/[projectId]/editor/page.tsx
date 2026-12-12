@@ -1,5 +1,6 @@
 import { EditorView } from "@/components/editor/editor-view";
 
-export default function ProjectEditorPage() {
-  return <EditorView />;
+export default async function ProjectEditorPage({ params }: { params: Promise<{ projectId: string }> }) {
+  const { projectId } = await params;
+  return <EditorView projectId={projectId} />;
 }
