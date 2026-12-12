@@ -1,8 +1,16 @@
 import { MoreHorizontal } from "lucide-react";
 import Link from "next/link";
-import type { Project } from "@/lib/demo-data";
+export type ProjectTableItem = {
+  id: string;
+  name: string;
+  duration: string;
+  language: string;
+  status: "Ready" | "Draft" | "Exported" | "Processing" | "Failed";
+  lastEdited: string;
+  thumbnail: string;
+};
 
-export function ProjectTable({ projects }: { projects: Project[] }) {
+export function ProjectTable({ projects }: { projects: ProjectTableItem[] }) {
   return (
     <div className="project-table-wrap">
       <table className="project-table">
@@ -34,6 +42,6 @@ export function ProjectTable({ projects }: { projects: Project[] }) {
   );
 }
 
-function StatusBadge({ status }: { status: Project["status"] }) {
+function StatusBadge({ status }: { status: ProjectTableItem["status"] }) {
   return <span className={`status-badge status-${status.toLowerCase()}`}><span />{status}</span>;
 }

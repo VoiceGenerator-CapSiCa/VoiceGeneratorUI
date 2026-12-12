@@ -1,14 +1,24 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowRight, AudioWaveform, Download, FolderOpen, Sparkles } from "lucide-react";
-import { projects } from "@/lib/demo-data";
+
+import { useEffect, useState } from "react";
+import { projectsApi, authApi, type Project, type User } from "@/lib/api/client";
+import { toProjectTableItem } from "@/lib/project-view";
 import { ProjectTable } from "@/components/projects/project-table";
 
 export function DashboardView() {
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [user, setUser] = useState<User | null>(null);
+  useEffect(() => {
+    void Promise.all([projectsApi.list(), authApi.me()]).then(([projectResult, userResult]) => { setProjects(projectResult.items); setUser(userResult.user); });
+  }, []);
   return (
     <div className="dashboard-page page-stack">
       <div className="welcome-heading">
         <p className="eyebrow"><span className="eyebrow-dot" /> Creator workspace</p>
-        <h1>Welcome back, Anjali!</h1>
+        <h1>Welcome back, {user?.displayName ?? "Creator"}!</h1>
         <p>Pick up where you left off or start something new in your caption studio.</p>
       </div>
 
@@ -32,9 +42,9 @@ export function DashboardView() {
       </section>
 
       <section className="stats-grid" aria-label="Workspace summary">
-        <StatCard icon={<FolderOpen size={17} />} tone="violet" label="Total projects" value="03" detail="In your workspace" />
-        <StatCard icon={<AudioWaveform size={17} />} tone="teal" label="Minutes transcribed" value="28.6" detail="of 100 monthly minutes" />
-        <StatCard icon={<Download size={17} />} tone="orange" label="Exports completed" value="01" detail="Across all formats" />
+        <StatCard icon={<FolderOpen size={17} />} tone="violet" label="Total projects" value={String(projects.length).padStart(2, "0")} detail="In your workspace" />
+        <StatCard icon={<AudioWaveform size={17} />} tone="teal" label="Minutes transcribed" value="—" detail="Usage tracking coming soon" />
+        <StatCard icon={<Download size={17} />} tone="orange" label="Exports completed" value="—" detail="Across all formats" />
       </section>
 
       <section className="section-block">
@@ -45,7 +55,7 @@ export function DashboardView() {
           </div>
           <Link className="button button-secondary" href="/projects">View all projects <ArrowRight size={14} /></Link>
         </div>
-        <ProjectTable projects={projects} />
+        <ProjectTable projects={projects.slice(0, 5).map(toProjectTableItem)} />
       </section>
     </div>
   );

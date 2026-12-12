@@ -1,7 +1,12 @@
+"use client";
+
 import Link from "next/link";
 import { Bell, ChevronDown, Command, PanelLeftClose, Plus, Search } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { authApi } from "@/lib/api/client";
 
 export function Topbar() {
+  const router = useRouter();
   return (
     <header className="topbar">
       <button className="icon-button sidebar-toggle" type="button" aria-label="Collapse sidebar">
@@ -17,7 +22,7 @@ export function Topbar() {
           <Bell size={16} />
           <span aria-hidden="true" />
         </button>
-        <button className="profile-button" type="button" aria-label="Open profile menu">
+        <button className="profile-button" type="button" aria-label="Sign out" onClick={() => { void authApi.logout().finally(() => router.replace("/login")); }}>
           <span className="avatar">AP</span>
           <ChevronDown size={13} />
         </button>
