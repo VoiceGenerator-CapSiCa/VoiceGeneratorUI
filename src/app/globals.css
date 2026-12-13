@@ -177,6 +177,8 @@ button:disabled { cursor: not-allowed; }
 .profile-modal-meta { margin: 0; color: #5b7191; font-size: 12px; }
 .profile-settings-link { display: inline-flex; min-height: 34px; align-items: center; gap: 8px; margin-top: 18px; padding: 0 13px; border: 1px solid var(--line); border-radius: 8px; color: #172943; font-size: 11px; font-weight: 600; }
 .profile-settings-link:hover { border-color: #c9c1f5; color: var(--purple-dark); background: #fcfbff; }
+.notification-modal { padding-bottom: 30px; }
+.notification-message { margin: 27px 0 0; padding: 16px 18px; border-radius: 9px; color: #526b8d; background: #f3efff; font-size: 12px; line-height: 1.55; }
 .button { display: inline-flex; min-height: 32px; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border-radius: 7px; font-size: 11px; font-weight: 600; transition: background .18s ease, box-shadow .18s ease, transform .18s ease; }
 .button:hover { transform: translateY(-1px); }
 .button-primary { color: #fff; background: var(--purple); box-shadow: 0 3px 7px rgb(91 76 232 / 18%); }

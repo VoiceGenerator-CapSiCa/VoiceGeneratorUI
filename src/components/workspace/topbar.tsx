@@ -14,17 +14,31 @@ function getInitials(displayName: string) {
 
 export function Topbar({ user }: { user: User | null }) {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const displayName = user?.displayName?.trim() || "Creator";
   const initials = getInitials(displayName);
 
   useEffect(() => {
-    if (!isProfileOpen) return;
+    if (!isProfileOpen && !isNotificationsOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setIsProfileOpen(false);
+      if (event.key === "Escape") {
+        setIsProfileOpen(false);
+        setIsNotificationsOpen(false);
+      }
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isProfileOpen]);
+  }, [isNotificationsOpen, isProfileOpen]);
+
+  const toggleProfile = () => {
+    setIsNotificationsOpen(false);
+    setIsProfileOpen((open) => !open);
+  };
+
+  const toggleNotifications = () => {
+    setIsProfileOpen(false);
+    setIsNotificationsOpen((open) => !open);
+  };
 
   return (
     <>
@@ -38,11 +52,11 @@ export function Topbar({ user }: { user: User | null }) {
           <span className="shortcut"><Command size={10} /> K</span>
         </label>
         <div className="topbar-actions">
-          <button className="icon-button notification-button" type="button" aria-label="Notifications">
+          <button className="icon-button notification-button" type="button" aria-label="Open notifications" aria-expanded={isNotificationsOpen} aria-haspopup="dialog" onClick={toggleNotifications}>
             <Bell size={16} />
             <span aria-hidden="true" />
           </button>
-          <button className="profile-button" type="button" aria-label="Open profile" aria-expanded={isProfileOpen} aria-haspopup="dialog" onClick={() => setIsProfileOpen((open) => !open)}>
+          <button className="profile-button" type="button" aria-label="Open profile" aria-expanded={isProfileOpen} aria-haspopup="dialog" onClick={toggleProfile}>
             <span className="avatar" aria-hidden="true">{initials}</span>
             <ChevronDown size={13} />
           </button>
@@ -66,6 +80,20 @@ export function Topbar({ user }: { user: User | null }) {
             <Link className="profile-settings-link" href="/settings" onClick={() => setIsProfileOpen(false)}>
               <Settings size={15} /> Profile settings
             </Link>
+          </section>
+        </div>
+      ) : null}
+
+      {isNotificationsOpen ? (
+        <div className="profile-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setIsNotificationsOpen(false); }}>
+          <section className="profile-modal notification-modal" role="dialog" aria-modal="true" aria-labelledby="notification-modal-title">
+            <div className="profile-modal-heading">
+              <h2 id="notification-modal-title">Notifications</h2>
+              <button className="profile-modal-close" type="button" aria-label="Close notifications" onClick={() => setIsNotificationsOpen(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            <p className="notification-message">Your workspace is ready. Open a sample project or upload your own media to get started.</p>
           </section>
         </div>
       ) : null}
