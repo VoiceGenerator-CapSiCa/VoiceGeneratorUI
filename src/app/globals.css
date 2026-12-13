@@ -166,6 +166,17 @@ button:disabled { cursor: not-allowed; }
 .notification-button > span { position: absolute; top: 3px; right: 2px; width: 4px; height: 4px; border: 1px solid white; border-radius: 50%; background: #5660e9; }
 .profile-button { display: flex; align-items: center; gap: 5px; padding: 0; color: #5f6e87; background: transparent; }
 .avatar { display: grid; width: 24px; height: 24px; place-items: center; border-radius: 50%; color: #6146db; background: #eee9ff; font-size: 9px; font-weight: 700; }
+.profile-button:hover .avatar, .profile-button[aria-expanded="true"] .avatar { background: #e5ddff; }
+.profile-modal-backdrop { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; padding: 24px; background: rgb(15 23 42 / 42%); }
+.profile-modal { width: min(100%, 605px); padding: 30px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); box-shadow: 0 24px 60px rgb(15 23 42 / 22%); }
+.profile-modal-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.profile-modal-heading h2 { margin: 0; color: #111c2d; font-size: 18px; letter-spacing: -.03em; }
+.profile-modal-close { display: grid; width: 28px; height: 28px; place-items: center; padding: 0; border-radius: 6px; color: #687a98; background: transparent; }
+.profile-modal-close:hover { color: var(--purple); background: #f3f0ff; }
+.profile-modal-name { margin: 29px 0 7px; color: #172943; font-size: 14px; font-weight: 700; }
+.profile-modal-meta { margin: 0; color: #5b7191; font-size: 12px; }
+.profile-settings-link { display: inline-flex; min-height: 34px; align-items: center; gap: 8px; margin-top: 18px; padding: 0 13px; border: 1px solid var(--line); border-radius: 8px; color: #172943; font-size: 11px; font-weight: 600; }
+.profile-settings-link:hover { border-color: #c9c1f5; color: var(--purple-dark); background: #fcfbff; }
 .button { display: inline-flex; min-height: 32px; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border-radius: 7px; font-size: 11px; font-weight: 600; transition: background .18s ease, box-shadow .18s ease, transform .18s ease; }
 .button:hover { transform: translateY(-1px); }
 .button-primary { color: #fff; background: var(--purple); box-shadow: 0 3px 7px rgb(91 76 232 / 18%); }
