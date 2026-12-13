@@ -31,6 +31,7 @@ export const authApi = {
   me: () => apiRequest<{ user: User }>("/auth/me"),
   login: (email: string, password: string) => apiRequest<{ user: User }>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
   register: (email: string, password: string, displayName: string) => apiRequest<{ user: User }>("/auth/register", { method: "POST", body: JSON.stringify({ email, password, displayName }) }),
+  updateProfile: (displayName: string) => apiRequest<{ user: User }>("/auth/me", { method: "PATCH", body: JSON.stringify({ displayName }) }),
   logout: () => apiRequest<void>("/auth/logout", { method: "POST" })
 };
 
