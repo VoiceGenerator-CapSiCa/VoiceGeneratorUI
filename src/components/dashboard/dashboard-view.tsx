@@ -4,15 +4,16 @@ import Link from "next/link";
 import { ArrowRight, AudioWaveform, Download, FolderOpen, Sparkles } from "lucide-react";
 
 import { useEffect, useState } from "react";
-import { projectsApi, authApi, type Project, type User } from "@/lib/api/client";
+import { projectsApi, type Project } from "@/lib/api/client";
 import { toProjectTableItem } from "@/lib/project-view";
 import { ProjectTable } from "@/components/projects/project-table";
+import { useWorkspaceUser } from "@/components/workspace/workspace-user-context";
 
 export function DashboardView() {
   const [projects, setProjects] = useState<Project[]>([]);
-  const [user, setUser] = useState<User | null>(null);
+  const { user } = useWorkspaceUser();
   useEffect(() => {
-    void Promise.all([projectsApi.list(), authApi.me()]).then(([projectResult, userResult]) => { setProjects(projectResult.items); setUser(userResult.user); });
+    void projectsApi.list().then((projectResult) => { setProjects(projectResult.items); });
   }, []);
   return (
     <div className="dashboard-page page-stack">

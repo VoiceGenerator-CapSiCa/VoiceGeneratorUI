@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Bell, ChevronDown, Command, PanelLeftClose, Plus, Search, Settings, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { User } from "@/lib/api/client";
+import { useWorkspaceUser } from "./workspace-user-context";
 
 function getInitials(displayName: string) {
   const words = displayName.trim().split(/\s+/).filter(Boolean);
@@ -12,9 +12,10 @@ function getInitials(displayName: string) {
   return `${words[0][0]}${words.at(-1)?.[0] ?? ""}`.toUpperCase();
 }
 
-export function Topbar({ user }: { user: User | null }) {
+export function Topbar() {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const { user } = useWorkspaceUser();
   const displayName = user?.displayName?.trim() || "Creator";
   const initials = getInitials(displayName);
 
