@@ -20,7 +20,7 @@ export function ProcessingView({ projectId }: { projectId: string }) {
   const [error, setError] = useState("");
   const [processingSession] = useState(() => {
     if (typeof window === "undefined") return null;
-    const stored = sessionStorage.getItem("kathaflow:processing");
+    const stored = sessionStorage.getItem("creatorlk:processing");
     return stored ? JSON.parse(stored) as { projectId?: string; jobId?: string } : null;
   });
 
@@ -33,7 +33,7 @@ export function ProcessingView({ projectId }: { projectId: string }) {
           const result = await jobsApi.get(details.jobId!);
           if (!active) return;
           setJob(result.job);
-          if (result.job.status === "COMPLETED") { sessionStorage.removeItem("kathaflow:processing"); router.replace(`/projects/${projectId}/editor`); return; }
+          if (result.job.status === "COMPLETED") { sessionStorage.removeItem("creatorlk:processing"); router.replace(`/projects/${projectId}/editor`); return; }
           if (result.job.status === "FAILED" || result.job.status === "CANCELLED") { setError("Caption generation failed. Please try again."); return; }
           window.setTimeout(() => void poll(), 1500);
         } catch (cause) { if (active) setError(cause instanceof ApiError ? cause.message : "Unable to read processing status."); }

@@ -9,7 +9,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "KathaFlow — Sinhala Caption Studio",
+  title: "creator.lk — Sinhala Caption Studio",
   description: "Create accurate Sinhala and Sinhala-English captions for your media."
 };
 

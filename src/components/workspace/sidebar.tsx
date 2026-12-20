@@ -27,7 +27,7 @@ export function Sidebar() {
 
   return (
     <aside className="sidebar">
-      <Link className="brand" href="/dashboard" aria-label="KathaFlow dashboard">
+      <Link className="brand" href="/dashboard" aria-label="creator.lk dashboard">
         <span className="brand-mark" aria-hidden="true">
           <span />
           <span />
@@ -36,7 +36,7 @@ export function Sidebar() {
           <span />
         </span>
         <span className="brand-copy">
-          <strong>KathaFlow</strong>
+          <strong>creator.lk</strong>
           <small>Sinhala Caption<br />Studio</small>
         </span>
       </Link>

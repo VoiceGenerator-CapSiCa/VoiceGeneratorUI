@@ -33,7 +33,7 @@ const presets = [
 ];
 
 const faqs = [
-  { question: "Can I caption videos that mix Sinhala and English?", answer: "Yes. KathaFlow is designed for Sinhala and English code-switching, so both languages can stay together in one caption document." },
+  { question: "Can I caption videos that mix Sinhala and English?", answer: "Yes. creator.lk is designed for Sinhala and English code-switching, so both languages can stay together in one caption document." },
   { question: "Can I edit captions before exporting?", answer: "Yes. Open the editor, update any caption line, preview the result, and save your changes before exporting." },
   { question: "Which subtitle format can I export?", answer: "You can export standard SRT subtitles that work with YouTube and most popular video editors." },
   { question: "Do I need an account to try the demo?", answer: "You need an account to upload your own media, but you can explore the product workflow after creating a free workspace." }
@@ -124,7 +124,7 @@ export function LandingPage() {
         <div className="landing-hero-actions"><Link className="landing-button landing-button-primary" href="/signup">Start Creating Free <ArrowRight size={15} /></Link><a className="landing-button landing-button-secondary" href="#editor-showcase"><CirclePlay size={15} /> Watch Demo</a></div>
         <div className="landing-trust-row"><span><Check size={13} /> No credit card required</span><span><Check size={13} /> Built for Sinhala creators</span></div>
         <div className="landing-hero-preview landing-reveal is-visible"><EditorPreview activeCaption={activeCaption} /></div>
-        <a className="landing-explore-link" href="#features">Explore KathaFlow <ArrowDown size={15} /></a>
+        <a className="landing-explore-link" href="#features">Explore creator.lk <ArrowDown size={15} /></a>
       </div>
     </section>
 
@@ -149,6 +149,6 @@ export function LandingPage() {
     <section className="landing-section landing-faq" id="faq"><div className="landing-container landing-section-heading landing-reveal"><span className="landing-eyebrow">FAQ</span><h2>Good to know.</h2><p>A few answers before you start captioning.</p></div><div className="landing-faq-list landing-reveal">{faqs.map((faq, index) => <div className={`landing-faq-item${openFaq === index ? " is-open" : ""}`} key={faq.question}><button type="button" aria-expanded={openFaq === index} onClick={() => setOpenFaq(openFaq === index ? -1 : index)}><span>{faq.question}</span><ChevronDown size={16} /></button>{openFaq === index ? <p>{faq.answer}</p> : null}</div>)}</div></section>
 
     <section className="landing-cta-section"><div className="landing-container landing-cta landing-reveal"><Sparkles size={22} /><h2>Let every word be seen.</h2><p>Create Sinhala captions your audience can follow, with or without sound.</p><Link className="landing-button landing-button-light" href="/signup">Start Creating Free <ArrowRight size={15} /></Link></div></section>
-    <footer className="landing-footer"><div className="landing-container"><Link className="landing-brand" href="/"><BrandMark /><strong>Katha<span>Flow</span></strong></Link><nav><a href="#features">Features</a><a href="#how-it-works">How It Works</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav><span>© 2026 KathaFlow</span></div></footer>
+    <footer className="landing-footer"><div className="landing-container"><Link className="landing-brand" href="/"><BrandMark /><strong>creator<span>.lk</span></strong></Link><nav><a href="#features">Features</a><a href="#how-it-works">How It Works</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav><span>© 2026 creator.lk</span></div></footer>
   </main>;
 }
