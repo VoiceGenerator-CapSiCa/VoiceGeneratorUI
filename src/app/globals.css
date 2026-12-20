@@ -281,3 +281,90 @@ button:disabled { cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) { .landing-page *, .landing-page *::before, .landing-page *::after { scroll-behavior: auto !important; animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; } .landing-reveal { opacity: 1; transform: none; } }
 @media (max-width: 800px) { .landing-nav-links { display: none; }.landing-container { width: min(100% - 30px, 640px); }.landing-hero { min-height: 700px; }.landing-floating-chip { display: none; }.landing-editor-body { grid-template-columns: 1fr; }.landing-caption-pane { display: none; }.landing-editor-preview.is-compact .landing-caption-pane { display: block; }.landing-feature-grid, .landing-preset-grid, .landing-pricing-grid { grid-template-columns: 1fr 1fr; }.landing-workflow-grid { grid-template-columns: 1fr 1fr; }.landing-showcase-grid { grid-template-columns: 1fr; gap: 36px; }.landing-showcase-copy { text-align: center; }.landing-showcase-copy > p { margin-inline: auto; }.landing-showcase-stats { justify-content: center; }.landing-showcase-copy .landing-button { margin-top: 20px; }.landing-footer nav { display: none; } }
 @media (max-width: 520px) { .landing-nav { height: 60px; }.landing-brand { font-size: 16px; }.landing-brand-mark { width: 30px; height: 30px; }.landing-nav-actions { gap: 10px; }.landing-nav-actions > a:first-child { display: none; }.landing-nav-actions .landing-button { min-height: 36px; padding-inline: 12px; font-size: 10px; }.landing-hero-content { padding-top: 38px; }.landing-hero h1 { font-size: 44px; }.landing-hero-content > p { font-size: 13px; }.landing-hero-actions { flex-direction: column; align-items: stretch; }.landing-hero-actions .landing-button { width: 100%; }.landing-trust-row { display: grid; gap: 7px; }.landing-hero { min-height: 680px; }.landing-hero-preview { margin-top: 28px; }.landing-editor-toolbar { gap: 7px; padding-inline: 9px; font-size: 9px; }.landing-editor-status { display: none; }.landing-export { margin-left: auto; font-size: 9px; }.landing-scene { height: 200px; }.landing-preview-caption strong { font-size: 11px; }.landing-preview-caption small { font-size: 9px; }.landing-section { padding: 75px 0; }.landing-section-heading h2 { font-size: 38px; }.landing-feature-grid, .landing-preset-grid, .landing-pricing-grid, .landing-workflow-grid { grid-template-columns: 1fr; }.landing-footer .landing-container { justify-content: center; }.landing-cta { padding: 55px 18px; } }
+
+/* Responsive safeguards for narrow screens. These rules intentionally sit after the
+   original breakpoint rules so they also protect against future fixed-size additions. */
+.landing-page,
+.landing-page * { min-width: 0; }
+
+.landing-page { width: 100%; max-width: 100%; overflow-x: clip; }
+.landing-container { max-width: calc(100% - 30px); }
+.landing-nav { min-width: 0; }
+.landing-brand { flex: 0 1 auto; white-space: nowrap; }
+.landing-nav-actions { flex: 0 0 auto; min-width: 0; }
+.landing-hero h1,
+.landing-section-heading h2,
+.landing-showcase-copy h2,
+.landing-cta h2 { max-width: 100%; overflow-wrap: anywhere; }
+.landing-hero-content > p { max-width: 100%; }
+.landing-editor-preview { width: 100%; max-width: 100%; }
+
+@media (max-width: 900px) {
+  .landing-hero h1 { font-size: clamp(44px, 8vw, 68px); }
+  .landing-showcase-grid { gap: 32px; }
+}
+
+@media (max-width: 640px) {
+  .auth-page { padding: 16px; }
+  .auth-card { padding: 24px 18px; }
+
+  .topbar { gap: 8px; padding-inline: 12px; }
+  .topbar-actions { gap: 6px; }
+  .search-box { min-width: 0; }
+  .workspace-content { padding-inline: 12px; }
+  .editor-heading { gap: 10px; }
+  .editor-heading .button { flex: 0 0 auto; }
+  .editor-title { min-width: 0; }
+  .editor-title > div { min-width: 0; }
+  .editor-title h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .profile-modal-backdrop { padding: 12px; }
+  .profile-modal { padding: 22px 18px; }
+
+  .landing-container { width: calc(100% - 30px); }
+  .landing-nav { gap: 10px; }
+  .landing-brand { gap: 7px; font-size: clamp(15px, 4.5vw, 17px); }
+  .landing-brand-mark { flex: 0 0 30px; }
+  .landing-nav-actions { gap: 8px; }
+  .landing-nav-actions .landing-button { max-width: 125px; padding-inline: 10px; white-space: nowrap; }
+  .landing-hero { min-height: 0; }
+  .landing-hero-content { padding-top: 36px; padding-bottom: 60px; }
+  .landing-hero h1 { margin-top: 20px; font-size: clamp(36px, 11vw, 48px); line-height: .98; }
+  .landing-hero-content > p { font-size: 13px; line-height: 1.6; }
+  .landing-hero-content > p br { display: none; }
+  .landing-hero-actions { width: 100%; }
+  .landing-trust-row { font-size: 10px; }
+  .landing-hero-preview { margin-top: 26px; }
+  .landing-editor-toolbar { min-width: 0; }
+  .landing-editor-title { min-width: 0; overflow: hidden; }
+  .landing-editor-title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .landing-export { flex: 0 0 auto; white-space: nowrap; }
+  .landing-editor-body { padding-inline: 9px; }
+  .landing-timeline { padding-inline: 9px; }
+  .landing-scene { height: min(56vw, 220px); min-height: 170px; }
+  .landing-preview-caption { max-width: calc(100% - 16px); }
+  .landing-section { padding: 64px 0; }
+  .landing-section-heading h2 { font-size: clamp(32px, 10vw, 42px); }
+  .landing-section-heading h2 br,
+  .landing-showcase-copy h2 br { display: none; }
+  .landing-feature-card,
+  .landing-workflow-card { min-height: auto; }
+  .landing-preset-image { height: min(52vw, 220px); }
+  .landing-footer .landing-container { flex-wrap: wrap; justify-content: center; text-align: center; }
+}
+
+@media (max-width: 380px) {
+  .landing-nav { gap: 6px; }
+  .landing-brand-mark { display: none; }
+  .landing-brand { font-size: 15px; }
+  .landing-nav-actions .landing-button { max-width: 112px; padding-inline: 8px; font-size: 10px; }
+  .landing-hero h1 { font-size: clamp(34px, 10.5vw, 42px); }
+  .landing-hero .landing-eyebrow { max-width: 100%; padding-inline: 10px; font-size: 9px; letter-spacing: 0; }
+  .landing-trust-row { gap: 5px; }
+  .landing-trust-row span { justify-content: center; }
+  .landing-editor-toolbar { gap: 5px; padding-inline: 7px; }
+  .landing-window-dots { gap: 3px; }
+  .landing-window-dots i { width: 6px; height: 6px; }
+  .landing-editor-title { gap: 5px; font-size: 10px; }
+  .landing-editor-title .landing-brand-mark { display: flex; width: 22px; height: 22px; }
+  .landing-export { font-size: 8px; }
+}
