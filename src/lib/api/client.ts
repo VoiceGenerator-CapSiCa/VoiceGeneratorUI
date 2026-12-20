@@ -9,6 +9,7 @@ export type MediaAsset = { id: string; projectId: string; originalFileName: stri
 export type ProcessingJob = { id: string; type: "TRANSCRIBE" | "GENERATE_CAPTIONS" | "EXPORT"; status: "QUEUED" | "ACTIVE" | "COMPLETED" | "FAILED" | "CANCELLED"; progress: number; currentStage?: string | null; projectId: string; transcriptionId?: string | null };
 export type CaptionSegment = { id: string; sequence: number; text: string; startMs: number; endMs: number; speakerId?: string | null; isEdited?: boolean };
 export type CaptionDocument = { id: string; projectId: string; version: number; segments: CaptionSegment[] };
+export type MediaPlayback = { playbackUrl: string; audioPlaybackUrl: string | null; contentType: string; durationMs: string | null };
 
 const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3000/api/v1";
 
@@ -78,6 +79,10 @@ export async function uploadMedia(projectId: string, file: File, options: { onPr
 export async function getMediaAsset(projectId: string, mediaAssetId: string): Promise<MediaAsset> {
   return (await apiRequest<{ mediaAsset: MediaAsset }>(`/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(mediaAssetId)}`)).mediaAsset;
 }
+
+export const mediaApi = {
+  playback: (projectId: string, mediaAssetId: string) => apiRequest<MediaPlayback>(`/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(mediaAssetId)}/playback`)
+};
 
 export async function waitForMediaReady(projectId: string, mediaAssetId: string, options: { signal?: AbortSignal; timeoutMs?: number } = {}): Promise<MediaAsset> {
   const deadline = Date.now() + (options.timeoutMs ?? 5 * 60 * 1000);

@@ -369,6 +369,41 @@ button:disabled { cursor: not-allowed; }
   .landing-export { font-size: 8px; }
 }
 
+/* Interactive caption editor */
+.editor-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; }
+.editor-toolbar button { display: inline-flex; min-height: 30px; align-items: center; gap: 5px; padding: 0 9px; border: 1px solid var(--line); border-radius: 6px; color: #304665; background: #fff; font: inherit; font-size: 10px; cursor: pointer; }
+.editor-toolbar button:hover { border-color: #9a89ef; color: var(--purple); background: #faf8ff; }
+.editor-toolbar-divider { width: 1px; height: 22px; margin: 0 3px; background: var(--line); }
+.caption-item { cursor: pointer; }
+.caption-item-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: #536783; font-size: 9px; }
+.caption-select-button { padding: 0; border: 0; color: #4035ec; background: transparent; font: inherit; font-size: 9px; cursor: pointer; }
+.caption-item.is-selected .caption-select-button { font-weight: 700; }
+.caption-timing-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; color: #536783; font-size: 8px; }
+.caption-timing-fields label { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 3px; }
+.caption-timing-fields input { width: 100%; min-width: 0; padding: 4px; border: 1px solid #dce3ed; border-radius: 3px; color: #304665; background: #fff; font: inherit; font-size: 9px; }
+.editor-inline-error { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 8px 10px; border: 1px solid #f0b3b3; border-radius: 6px; color: #a52a2a; background: #fff5f5; font-size: 11px; }
+.editor-inline-error button { margin-left: auto; padding: 4px 8px; border: 1px solid #d88383; border-radius: 4px; color: #8d2020; background: #fff; font: inherit; cursor: pointer; }
+.save-message { min-width: 76px; color: #7385a2; font-size: 10px; text-align: right; }
+.save-saved { color: #168770; }.save-conflict, .save-error { color: #b13a3a; }.save-unsaved { color: #a66b11; }
+.editor-video-shell { position: relative; min-height: 271px; margin: 0 11px; overflow: hidden; border-radius: 8px; background: #171a2d; }
+.editor-video-shell video { display: block; width: 100%; height: 271px; object-fit: contain; background: #171a2d; }
+.editor-video-caption { position: absolute; z-index: 2; right: 12px; bottom: 42px; left: 12px; padding: 7px 10px; border-radius: 4px; color: #fff; background: rgb(13 25 49 / 89%); font-size: 15px; font-weight: 700; line-height: 1.25; text-align: center; pointer-events: none; }
+.editor-media-placeholder { position: absolute; inset: 0; display: grid; place-items: center; padding: 25px; color: #c9d1e4; font-size: 11px; text-align: center; }
+.player-state { display: flex; justify-content: space-between; padding: 8px 12px 0; color: #667a99; font-size: 10px; }
+.editor-style-sample { position: relative; display: grid; min-height: 80px; margin: 10px; place-items: center; }
+.editor-timeline-card { position: relative; margin-top: 8px; padding: 0 11px 11px; border: 1px solid var(--line); border-radius: 11px; background: #fff; }
+.editor-timeline-heading { display: flex; height: 38px; align-items: center; justify-content: space-between; color: #15253d; font-size: 11px; }
+.editor-timeline-heading span { color: #6652e3; font-size: 9px; }
+.editor-waveform-shell { position: relative; min-height: 82px; overflow: hidden; border-radius: 7px; background: #f1edff; }
+.editor-waveform { min-height: 72px; padding: 4px 4px 0; }
+.editor-caption-regions { position: absolute; right: 0; bottom: 0; left: 0; height: 18px; }
+.editor-caption-region { position: absolute; top: 2px; height: 14px; min-width: 4px; padding: 0; border: 1px solid rgb(74 57 203 / 45%); border-radius: 2px; background: rgb(143 123 234 / 70%); cursor: pointer; }
+.editor-caption-region.is-active { border-color: #3527b7; background: #5843e0; box-shadow: 0 0 0 1px #fff; }
+
+@media (max-width: 850px) {
+  .editor-video-shell, .editor-video-shell video { min-height: min(56vw, 360px); height: min(56vw, 360px); }
+}
+
 /* Workspace responsive layout */
 .workspace-shell,
 .workspace-main,
