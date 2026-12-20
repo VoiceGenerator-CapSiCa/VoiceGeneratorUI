@@ -385,9 +385,18 @@ button:disabled { cursor: not-allowed; }
 .editor-inline-error button { margin-left: auto; padding: 4px 8px; border: 1px solid #d88383; border-radius: 4px; color: #8d2020; background: #fff; font: inherit; cursor: pointer; }
 .save-message { min-width: 76px; color: #7385a2; font-size: 10px; text-align: right; }
 .save-saved { color: #168770; }.save-conflict, .save-error { color: #b13a3a; }.save-unsaved { color: #a66b11; }
+.style-checkboxes { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 8px 0; color: #536783; font-size: 9px; }
+.style-checkboxes label { display: flex; align-items: center; gap: 5px; }
+.style-checkboxes input { accent-color: var(--purple); }
 .editor-video-shell { position: relative; min-height: 271px; margin: 0 11px; overflow: hidden; border-radius: 8px; background: #171a2d; }
 .editor-video-shell video { display: block; width: 100%; height: 271px; object-fit: contain; background: #171a2d; }
-.editor-video-caption { position: absolute; z-index: 2; right: 12px; bottom: 42px; left: 12px; padding: 7px 10px; border-radius: 4px; color: #fff; background: rgb(13 25 49 / 89%); font-size: 15px; font-weight: 700; line-height: 1.25; text-align: center; pointer-events: none; }
+.editor-video-caption { position: absolute; z-index: 2; right: 12px; left: 12px; padding: 7px 10px; border-radius: 4px; pointer-events: none; transition: top .2s ease, bottom .2s ease, background-color .2s ease, color .2s ease; }
+.caption-animation-fade { animation: caption-fade-in .35s ease both; }
+.caption-animation-pop { animation: caption-pop-in .3s cubic-bezier(.2,.8,.2,1) both; }
+.caption-animation-karaoke { background-image: linear-gradient(90deg, currentcolor 0 50%, transparent 50%); background-clip: text; -webkit-background-clip: text; background-size: 200% 100%; animation: caption-karaoke 1.8s linear infinite; }
+@keyframes caption-fade-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes caption-pop-in { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: scale(1); } }
+@keyframes caption-karaoke { from { background-position: 100% 0; } to { background-position: 0 0; } }
 .editor-media-placeholder { position: absolute; inset: 0; display: grid; place-items: center; padding: 25px; color: #c9d1e4; font-size: 11px; text-align: center; }
 .player-state { display: flex; justify-content: space-between; padding: 8px 12px 0; color: #667a99; font-size: 10px; }
 .editor-style-sample { position: relative; display: grid; min-height: 80px; margin: 10px; place-items: center; }
