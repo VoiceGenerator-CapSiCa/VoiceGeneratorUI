@@ -1,4 +1,5 @@
 import { getMediaContentType } from "@/lib/media-policy";
+import type { CaptionStyle } from "@/lib/caption-style";
 
 export type ApiSuccess<T> = { success: true; data: T };
 export type ApiFailure = { success: false; error: { code: string; message: string; details?: unknown } };
@@ -8,7 +9,7 @@ export type Project = { id: string; userId: string; name: string; status: "DRAFT
 export type MediaAsset = { id: string; projectId: string; originalFileName: string; storageKey: string; contentType: string; sizeBytes: string; durationMs?: string | null; audioStorageKey?: string | null; audioPreparationStatus?: "PENDING" | "PROCESSING" | "READY" | "FAILED"; audioDurationMs?: string | null; status: "PENDING_UPLOAD" | "UPLOADING" | "VALIDATING" | "UPLOADED" | "PROCESSING" | "READY" | "FAILED"; uploadedAt?: string | null };
 export type ProcessingJob = { id: string; type: "TRANSCRIBE" | "GENERATE_CAPTIONS" | "EXPORT"; status: "QUEUED" | "ACTIVE" | "COMPLETED" | "FAILED" | "CANCELLED"; progress: number; currentStage?: string | null; projectId: string; transcriptionId?: string | null };
 export type CaptionSegment = { id: string; sequence: number; text: string; startMs: number; endMs: number; speakerId?: string | null; isEdited?: boolean };
-export type CaptionDocument = { id: string; projectId: string; version: number; segments: CaptionSegment[] };
+export type CaptionDocument = { id: string; projectId: string; version: number; style?: CaptionStyle | null; segments: CaptionSegment[] };
 export type MediaPlayback = { playbackUrl: string; audioPlaybackUrl: string | null; contentType: string; durationMs: string | null };
 
 const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3000/api/v1";
@@ -104,7 +105,7 @@ export async function startTranscription(projectId: string, mediaAssetId: string
 export const jobsApi = { get: (jobId: string) => apiRequest<{ job: ProcessingJob }>(`/jobs/${jobId}`) };
 export const captionsApi = {
   get: (projectId: string) => apiRequest<{ document: CaptionDocument }>(`/projects/${projectId}/captions`),
-  update: (projectId: string, documentId: string, version: number, segments: CaptionSegment[]) => apiRequest<{ document: CaptionDocument }>(`/projects/${projectId}/captions/${documentId}`, { method: "PATCH", body: JSON.stringify({ version, segments: segments.map((segment) => ({ text: segment.text, startMs: segment.startMs, endMs: segment.endMs, speakerId: segment.speakerId })) }) }),
+  update: (projectId: string, documentId: string, version: number, segments: CaptionSegment[], style: CaptionStyle) => apiRequest<{ document: CaptionDocument }>(`/projects/${projectId}/captions/${documentId}`, { method: "PATCH", body: JSON.stringify({ version, style, segments: segments.map((segment) => ({ text: segment.text, startMs: segment.startMs, endMs: segment.endMs, speakerId: segment.speakerId })) }) }),
   createFromTranscription: (projectId: string, transcriptionId: string) => apiRequest<{ document: CaptionDocument }>(`/projects/${projectId}/captions/from-transcription/${transcriptionId}`, { method: "POST" })
 };
 export const exportsApi = { create: (projectId: string, documentId: string, format: "SRT" | "VTT" | "JSON") => apiRequest<{ export: { id: string }; job: ProcessingJob }>(`/projects/${projectId}/exports`, { method: "POST", body: JSON.stringify({ documentId, format }) }) };

@@ -1,16 +1,19 @@
 import { create } from "zustand";
 import type { CaptionDocument, CaptionSegment } from "@/lib/api/client";
+import { DEFAULT_CAPTION_STYLE, normalizeCaptionStyle, type CaptionStyle } from "@/lib/caption-style";
 
 type EditorState = {
   documentId: string;
   version: number;
   segments: CaptionSegment[];
+  style: CaptionStyle;
   selectedId: string;
   past: CaptionSegment[][];
   future: CaptionSegment[][];
   dirty: boolean;
   setDocument: (document: CaptionDocument) => void;
   setSelectedId: (id: string) => void;
+  updateStyle: (patch: Partial<CaptionStyle>) => void;
   updateSegment: (id: string, patch: Partial<Pick<CaptionSegment, "text" | "startMs" | "endMs">>) => void;
   addSegment: () => void;
   deleteSelected: () => void;
@@ -18,7 +21,7 @@ type EditorState = {
   mergeSelected: () => void;
   undo: () => void;
   redo: () => void;
-  acknowledgeSave: (document: CaptionDocument, savedSegments: CaptionSegment[]) => void;
+  acknowledgeSave: (document: CaptionDocument, savedSegments: CaptionSegment[], savedStyle: CaptionStyle) => void;
 };
 
 const copySegments = (segments: CaptionSegment[]): CaptionSegment[] => segments.map((segment) => ({ ...segment }));
@@ -33,6 +36,7 @@ export const useEditorStore = create<EditorState>((set) => ({
   documentId: "",
   version: 1,
   segments: [],
+  style: DEFAULT_CAPTION_STYLE,
   selectedId: "",
   past: [],
   future: [],
@@ -42,6 +46,7 @@ export const useEditorStore = create<EditorState>((set) => ({
     documentId: document.id,
     version: document.version,
     segments: copySegments(document.segments),
+    style: normalizeCaptionStyle(document.style),
     selectedId: document.segments[0]?.id ?? "",
     past: [],
     future: [],
@@ -49,6 +54,12 @@ export const useEditorStore = create<EditorState>((set) => ({
   }),
 
   setSelectedId: (id) => set({ selectedId: id }),
+
+  updateStyle: (patch) => set((state) => {
+    const next = { ...state.style, ...patch };
+    if (JSON.stringify(next) === JSON.stringify(state.style)) return state;
+    return { style: next, dirty: true };
+  }),
 
   updateSegment: (id, patch) => set((state) => {
     const next = state.segments.map((segment) => segment.id === id ? { ...segment, ...patch } : segment);
@@ -106,9 +117,11 @@ export const useEditorStore = create<EditorState>((set) => ({
     return { segments: copySegments(next), future: state.future.slice(1), past: [...state.past.slice(-49), copySegments(state.segments)], selectedId: next[0]?.id ?? "", dirty: true };
   }),
 
-  acknowledgeSave: (document, savedSegments) => set((state) => ({
+  acknowledgeSave: (document, savedSegments, savedStyle) => set((state) => ({
     documentId: document.id,
     version: document.version,
-    ...(equalSegments(state.segments, savedSegments) ? { segments: copySegments(document.segments), dirty: false } : { dirty: true })
+    ...(equalSegments(state.segments, savedSegments) && JSON.stringify(state.style) === JSON.stringify(savedStyle)
+      ? { segments: copySegments(document.segments), style: normalizeCaptionStyle(document.style), dirty: false }
+      : { dirty: true })
   }))
 }));

@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { selectPlayback, selectTime, usePlayer } from "@videojs/react";
 import { Video, VideoPlayer, VideoSkin } from "@videojs/react/video";
+import { hexToRgba, type CaptionStyle } from "@/lib/caption-style";
 
 type VideoPreviewProps = {
   src: string | null;
   contentType: string;
+  style: CaptionStyle;
   seekToMs: number | null;
   captionText?: string;
   onTimeUpdate: (timeMs: number) => void;
@@ -22,9 +24,26 @@ export function VideoPreview(props: VideoPreviewProps) {
       </VideoSkin>
       <VideoBridge {...props} />
     </VideoPlayer>
-    {props.captionText && <div className="editor-video-caption">{props.captionText}</div>}
+    {props.captionText && <div className={`editor-video-caption caption-animation-${props.style.animation}`} style={captionStyleToCss(props.style)}>{props.captionText}</div>}
     {!props.src && <div className="editor-media-placeholder">The original media preview will appear here when storage is configured.</div>}
   </div>;
+}
+
+function captionStyleToCss(style: CaptionStyle): CSSProperties {
+  return {
+    fontFamily: style.fontFamily,
+    fontSize: `${style.fontSize}px`,
+    color: style.textColor,
+    backgroundColor: hexToRgba(style.backgroundColor, style.backgroundOpacity),
+    fontWeight: style.fontWeight,
+    fontStyle: style.italic ? "italic" : "normal",
+    lineHeight: style.lineSpacing,
+    textAlign: style.alignment,
+    textShadow: style.shadow ? `0 2px ${style.shadowBlur}px rgb(0 0 0 / 40%)` : "none",
+    WebkitTextStroke: style.outline ? `${style.outlineWidth}px ${style.outlineColor}` : "0 transparent",
+    top: style.position === "top" ? "12px" : style.position === "center" ? "calc(50% - 20px)" : "auto",
+    bottom: style.position === "bottom" ? "42px" : "auto"
+  };
 }
 
 function VideoBridge({ seekToMs, onTimeUpdate, onDuration, onPlaybackChange }: Omit<VideoPreviewProps, "src" | "contentType" | "captionText">) {
