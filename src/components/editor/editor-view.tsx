@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowLeft, ChevronDown, Download, Merge, Plus, Redo2, Scissors, Trash2, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, captionsApi, exportsApi, mediaApi, projectsApi, type MediaPlayback, type Project } from "@/lib/api/client";
+import { ApiError, captionsApi, exportsApi, mediaApi, projectsApi, type ExportFormat, type MediaPlayback, type Project } from "@/lib/api/client";
 import { captionPresets, hexToRgba } from "@/lib/caption-style";
 import type { CaptionStyle } from "@/lib/caption-style";
 import { useEditorStore } from "@/stores/editor-store";
@@ -11,6 +11,7 @@ import { VideoPreview } from "./video-preview";
 import { WaveformTimeline } from "./waveform-timeline";
 
 type SaveStatus = "idle" | "unsaved" | "saving" | "saved" | "conflict" | "error";
+type ExportStatus = "idle" | "queued" | "processing" | "completed" | "failed";
 
 export function EditorView({ projectId }: { projectId: string }) {
   const [project, setProject] = useState<Project | null>(null);
@@ -20,6 +21,9 @@ export function EditorView({ projectId }: { projectId: string }) {
   const [durationMs, setDurationMs] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
+  const [exportFormat, setExportFormat] = useState<ExportFormat>("SRT");
+  const [exportStatus, setExportStatus] = useState<ExportStatus>("idle");
+  const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const [error, setError] = useState("");
   const captionRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -133,10 +137,26 @@ export function EditorView({ projectId }: { projectId: string }) {
   async function exportCaptions() {
     if (!documentId) return;
     await persistCaptions();
+    if (useEditorStore.getState().dirty) return;
+    setExportStatus("queued");
+    setDownloadUrl(null);
+    setError("");
     try {
-      await exportsApi.create(projectId, documentId, "SRT");
-      setSaveStatus("saved");
+      const queued = await exportsApi.create(projectId, documentId, exportFormat);
+      for (let attempt = 0; attempt < 60; attempt += 1) {
+        await delay(1_000);
+        const result = await exportsApi.get(projectId, queued.export.id);
+        if (result.export.status === "COMPLETED") {
+          setExportStatus("completed");
+          setDownloadUrl(result.downloadUrl);
+          return;
+        }
+        if (result.export.status === "FAILED") throw new Error("The export worker could not generate this file.");
+        setExportStatus(result.export.status === "PROCESSING" ? "processing" : "queued");
+      }
+      throw new Error("The export is taking longer than expected. Check the project exports later.");
     } catch (cause) {
+      setExportStatus("failed");
       setError(cause instanceof ApiError ? cause.message : "Unable to queue export.");
     }
   }
@@ -147,7 +167,7 @@ export function EditorView({ projectId }: { projectId: string }) {
   return <div className="editor-page">
     <div className="editor-heading">
       <div className="editor-title"><Link className="back-link" href="/projects"><ArrowLeft size={17} /></Link><div><h1>{project.name}</h1><p>Sinhala + English · {segments.length} captions</p></div></div>
-      <div className="editor-actions"><span className={`save-message save-${saveStatus}`} role="status">{saveStatus === "saving" ? "Saving…" : saveStatus === "saved" && !dirty ? "Saved" : saveStatus === "conflict" ? "Conflict" : saveStatus === "error" ? "Save failed" : dirty ? "Unsaved changes" : ""}</span><button className="button button-secondary" type="button" onClick={() => void persistCaptions()} disabled={!dirty || saveStatus === "saving"}>Save</button><button className="button button-primary" type="button" onClick={() => void exportCaptions()}><Download size={14} /> Export SRT</button></div>
+      <div className="editor-actions"><span className={`save-message save-${saveStatus}`} role="status">{saveStatus === "saving" ? "Saving…" : saveStatus === "saved" && !dirty ? "Saved" : saveStatus === "conflict" ? "Conflict" : saveStatus === "error" ? "Save failed" : dirty ? "Unsaved changes" : ""}</span><button className="button button-secondary" type="button" onClick={() => void persistCaptions()} disabled={!dirty || saveStatus === "saving"}>Save</button><span className="export-controls"><select value={exportFormat} onChange={(event) => setExportFormat(event.target.value as ExportFormat)} aria-label="Export format"><option value="SRT">SRT</option><option value="VTT">VTT</option><option value="TXT">TXT</option><option value="JSON">JSON</option></select><button className="button button-primary" type="button" onClick={() => void exportCaptions()} disabled={exportStatus === "queued" || exportStatus === "processing"}><Download size={14} /> {exportStatus === "queued" ? "Queued…" : exportStatus === "processing" ? "Generating…" : `Export ${exportFormat}`}</button></span>{downloadUrl && <a className="export-download-link" href={downloadUrl} target="_blank" rel="noreferrer">Download {exportFormat}</a>}</div>
     </div>
     {error && <div className="editor-inline-error" role="alert">{error}{saveStatus === "conflict" && <button type="button" onClick={() => window.location.reload()}>Reload</button>}</div>}
     <div className="editor-toolbar" role="toolbar" aria-label="Caption editing actions"><button type="button" onClick={addSegment}><Plus size={14} /> Add</button><button type="button" onClick={splitSelected}><Scissors size={14} /> Split</button><button type="button" onClick={mergeSelected}><Merge size={14} /> Merge</button><button type="button" onClick={deleteSelected}><Trash2 size={14} /> Delete</button><span className="editor-toolbar-divider" /><button type="button" onClick={undo}><Undo2 size={14} /> Undo</button><button type="button" onClick={redo}><Redo2 size={14} /> Redo</button></div>
@@ -161,3 +181,4 @@ export function EditorView({ projectId }: { projectId: string }) {
 }
 
 function formatTime(milliseconds: number): string { const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000)); return `${Math.floor(totalSeconds / 60).toString().padStart(2, "0")}:${(totalSeconds % 60).toString().padStart(2, "0")}`; }
+function delay(milliseconds: number): Promise<void> { return new Promise((resolve) => window.setTimeout(resolve, milliseconds)); }

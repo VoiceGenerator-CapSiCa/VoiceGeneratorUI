@@ -374,6 +374,9 @@ button:disabled { cursor: not-allowed; }
 .editor-toolbar button { display: inline-flex; min-height: 30px; align-items: center; gap: 5px; padding: 0 9px; border: 1px solid var(--line); border-radius: 6px; color: #304665; background: #fff; font: inherit; font-size: 10px; cursor: pointer; }
 .editor-toolbar button:hover { border-color: #9a89ef; color: var(--purple); background: #faf8ff; }
 .editor-toolbar-divider { width: 1px; height: 22px; margin: 0 3px; background: var(--line); }
+.export-controls { display: inline-flex; align-items: stretch; gap: 4px; }
+.export-controls select { min-height: 32px; padding: 0 7px; border: 1px solid var(--line); border-radius: 7px; color: #334e72; background: #fff; font: inherit; font-size: 11px; }
+.export-download-link { display: inline-flex; min-height: 32px; align-items: center; padding: 0 8px; border: 1px solid #bfe8dc; border-radius: 7px; color: #087b68; background: #f0fcf8; font-size: 10px; font-weight: 600; }
 .caption-item { cursor: pointer; }
 .caption-item-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: #536783; font-size: 9px; }
 .caption-select-button { padding: 0; border: 0; color: #4035ec; background: transparent; font: inherit; font-size: 9px; cursor: pointer; }

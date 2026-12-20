@@ -8,6 +8,8 @@ export type User = { id: string; email: string; displayName: string; role: strin
 export type Project = { id: string; userId: string; name: string; status: "DRAFT" | "PROCESSING" | "READY" | "FAILED" | "ARCHIVED"; createdAt: string; updatedAt: string; mediaAssets: MediaAsset[]; _count?: { captionDocuments: number; exports: number } };
 export type MediaAsset = { id: string; projectId: string; originalFileName: string; storageKey: string; contentType: string; sizeBytes: string; durationMs?: string | null; audioStorageKey?: string | null; audioPreparationStatus?: "PENDING" | "PROCESSING" | "READY" | "FAILED"; audioDurationMs?: string | null; status: "PENDING_UPLOAD" | "UPLOADING" | "VALIDATING" | "UPLOADED" | "PROCESSING" | "READY" | "FAILED"; uploadedAt?: string | null };
 export type ProcessingJob = { id: string; type: "TRANSCRIBE" | "GENERATE_CAPTIONS" | "EXPORT"; status: "QUEUED" | "ACTIVE" | "COMPLETED" | "FAILED" | "CANCELLED"; progress: number; currentStage?: string | null; projectId: string; transcriptionId?: string | null };
+export type ExportFormat = "SRT" | "VTT" | "TXT" | "JSON";
+export type ExportRecord = { id: string; format: ExportFormat; status: "QUEUED" | "PROCESSING" | "COMPLETED" | "FAILED"; storageKey?: string | null; contentType?: string | null; errorCode?: string | null; completedAt?: string | null };
 export type CaptionSegment = { id: string; sequence: number; text: string; startMs: number; endMs: number; speakerId?: string | null; isEdited?: boolean };
 export type CaptionDocument = { id: string; projectId: string; version: number; style?: CaptionStyle | null; segments: CaptionSegment[] };
 export type MediaPlayback = { playbackUrl: string; audioPlaybackUrl: string | null; contentType: string; durationMs: string | null };
@@ -108,4 +110,7 @@ export const captionsApi = {
   update: (projectId: string, documentId: string, version: number, segments: CaptionSegment[], style: CaptionStyle) => apiRequest<{ document: CaptionDocument }>(`/projects/${projectId}/captions/${documentId}`, { method: "PATCH", body: JSON.stringify({ version, style, segments: segments.map((segment) => ({ text: segment.text, startMs: segment.startMs, endMs: segment.endMs, speakerId: segment.speakerId })) }) }),
   createFromTranscription: (projectId: string, transcriptionId: string) => apiRequest<{ document: CaptionDocument }>(`/projects/${projectId}/captions/from-transcription/${transcriptionId}`, { method: "POST" })
 };
-export const exportsApi = { create: (projectId: string, documentId: string, format: "SRT" | "VTT" | "JSON") => apiRequest<{ export: { id: string }; job: ProcessingJob }>(`/projects/${projectId}/exports`, { method: "POST", body: JSON.stringify({ documentId, format }) }) };
+export const exportsApi = {
+  create: (projectId: string, documentId: string, format: ExportFormat) => apiRequest<{ export: ExportRecord; job: ProcessingJob }>(`/projects/${projectId}/exports`, { method: "POST", body: JSON.stringify({ documentId, format }) }),
+  get: (projectId: string, exportId: string) => apiRequest<{ export: ExportRecord; downloadUrl: string | null }>(`/projects/${projectId}/exports/${exportId}`)
+};
