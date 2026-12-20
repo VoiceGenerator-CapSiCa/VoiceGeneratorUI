@@ -3,7 +3,8 @@
 import { ChangeEvent, DragEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CloudUpload, Sparkles } from "lucide-react";
-import { ApiError, projectsApi, startTranscription, uploadMedia } from "@/lib/api/client";
+import { ApiError, projectsApi, startTranscription, uploadMedia, waitForMediaReady } from "@/lib/api/client";
+import { mediaAcceptAttribute, validateMediaFile } from "@/lib/media-policy";
 
 export function CreateCaptionsForm() {
   const router = useRouter();
@@ -12,11 +13,20 @@ export function CreateCaptionsForm() {
   const [language, setLanguage] = useState("si-en");
   const [isDragging, setIsDragging] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadStage, setUploadStage] = useState<"uploading" | "validating" | null>(null);
   const [error, setError] = useState("");
 
   function acceptFile(nextFile: File | undefined) {
     if (!nextFile) return;
+    const validationError = validateMediaFile(nextFile);
+    if (validationError) {
+      setFile(null);
+      setError(validationError);
+      return;
+    }
     setFile(nextFile);
+    setUploadProgress(0);
     setError("");
   }
 
@@ -35,14 +45,17 @@ export function CreateCaptionsForm() {
     setBusy(true); setError("");
     try {
       const { project } = await projectsApi.create(projectName.trim());
-      const mediaAsset = await uploadMedia(project.id, file);
+      setUploadStage("uploading");
+      const mediaAsset = await uploadMedia(project.id, file, { onProgress: ({ percent }) => setUploadProgress(percent) });
+      setUploadStage("validating");
+      const validatedMedia = await waitForMediaReady(project.id, mediaAsset.id);
       const languageMode = language === "si" ? "SINHALA" : "SINHALA_ENGLISH";
-      const { job } = await startTranscription(project.id, mediaAsset.id, languageMode);
+      const { job } = await startTranscription(project.id, validatedMedia.id, languageMode);
       sessionStorage.setItem("creatorlk:processing", JSON.stringify({ projectId: project.id, jobId: job.id, fileName: file.name }));
       router.push(`/projects/${project.id}/processing`);
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.message : cause instanceof Error ? cause.message : "Unable to start caption generation.");
-    } finally { setBusy(false); }
+    } finally { setBusy(false); setUploadStage(null); }
   }
 
   return (
@@ -56,10 +69,10 @@ export function CreateCaptionsForm() {
       >
         <span className="upload-icon"><CloudUpload size={20} /></span>
         {file ? <strong>{file.name}</strong> : <strong>Drag and drop your media here</strong>}
-        <span>{file ? `${Math.max(1, Math.round(file.size / 1024))} KB selected` : "MP4, MOV, WebM, MP3, WAV or M4A"}</span>
+        <span>{file ? `${Math.max(1, Math.round(file.size / 1024))} KB selected` : "MP4, MOV, MKV, WebM, MP3, WAV or M4A"}</span>
         <label className="button button-secondary browse-button">
           {file ? "Replace file" : "Browse files"}
-          <input type="file" accept="video/*,audio/*,.m4a" onChange={handleFileChange} />
+          <input type="file" accept={mediaAcceptAttribute} onChange={handleFileChange} />
         </label>
       </div>
 
@@ -82,7 +95,7 @@ export function CreateCaptionsForm() {
         <p>Prototype transcription uses sample captions.</p>
         {error && <p className="form-error" role="alert">{error}</p>}
         <button className="button button-primary" type="button" disabled={!file || !projectName.trim() || busy} onClick={() => void generateCaptions()}>
-          <Sparkles size={15} /> {busy ? "Uploading…" : "Generate captions"}
+          <Sparkles size={15} /> {busy ? uploadStage === "validating" ? "Validating media…" : `Uploading ${uploadProgress}%` : "Generate captions"}
         </button>
       </div>
     </div>
