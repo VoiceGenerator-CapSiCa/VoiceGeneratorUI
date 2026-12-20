@@ -2,7 +2,7 @@
   "name": "voice-generator-ui",
   "private": true,
   "version": "0.1.0",
-  "description": "Sinhala Caption AI web application",
+  "description": "creator.lk Sinhala Caption AI web application",
   "type": "module",
   "engines": {
     "node": ">=22.18.0"

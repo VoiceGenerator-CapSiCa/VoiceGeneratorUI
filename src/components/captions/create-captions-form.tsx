@@ -38,7 +38,7 @@ export function CreateCaptionsForm() {
       const mediaAsset = await uploadMedia(project.id, file);
       const languageMode = language === "si" ? "SINHALA" : "SINHALA_ENGLISH";
       const { job } = await startTranscription(project.id, mediaAsset.id, languageMode);
-      sessionStorage.setItem("kathaflow:processing", JSON.stringify({ projectId: project.id, jobId: job.id, fileName: file.name }));
+      sessionStorage.setItem("creatorlk:processing", JSON.stringify({ projectId: project.id, jobId: job.id, fileName: file.name }));
       router.push(`/projects/${project.id}/processing`);
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.message : cause instanceof Error ? cause.message : "Unable to start caption generation.");

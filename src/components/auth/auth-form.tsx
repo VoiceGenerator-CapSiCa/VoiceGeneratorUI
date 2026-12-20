@@ -26,7 +26,7 @@ export function AuthForm({ initialMode = "login" }: { initialMode?: "login" | "r
   }
 
   return <div className="auth-card">
-    <div className="auth-brand"><span className="brand-mark" aria-hidden="true"><span /><span /><span /><span /><span /></span><strong>KathaFlow</strong></div>
+    <div className="auth-brand"><span className="brand-mark" aria-hidden="true"><span /><span /><span /><span /><span /></span><strong>creator.lk</strong></div>
     <p className="eyebrow">Sinhala caption studio</p>
     <h1>{mode === "login" ? "Welcome back" : "Create your workspace"}</h1>
     <p className="auth-muted">{mode === "login" ? "Sign in to continue to your projects." : "Start creating accurate captions for your media."}</p>
