@@ -49,7 +49,13 @@ export function CreateCaptionsForm() {
       const mediaAsset = await uploadMedia(project.id, file, { onProgress: ({ percent }) => setUploadProgress(percent) });
       setUploadStage("validating");
       const validatedMedia = await waitForMediaReady(project.id, mediaAsset.id);
-      const languageMode = language === "si" ? "SINHALA" : "SINHALA_ENGLISH";
+      const languageMode = language === "si"
+        ? "SINHALA"
+        : language === "en"
+          ? "ENGLISH"
+          : language === "auto"
+            ? "AUTO"
+            : "SINHALA_ENGLISH";
       const { job } = await startTranscription(project.id, validatedMedia.id, languageMode);
       sessionStorage.setItem("creatorlk:processing", JSON.stringify({ projectId: project.id, jobId: job.id, fileName: file.name }));
       router.push(`/projects/${project.id}/processing`);
@@ -87,12 +93,13 @@ export function CreateCaptionsForm() {
             <option value="si-en">Sinhala + English</option>
             <option value="si">Sinhala</option>
             <option value="en">English</option>
+            <option value="auto">Auto detect</option>
           </select>
         </label>
       </div>
 
       <div className="create-card-footer">
-        <p>Prototype transcription uses sample captions.</p>
+        <p>Whisper transcribes the prepared audio and keeps word-level timings.</p>
         {error && <p className="form-error" role="alert">{error}</p>}
         <button className="button button-primary" type="button" disabled={!file || !projectName.trim() || busy} onClick={() => void generateCaptions()}>
           <Sparkles size={15} /> {busy ? uploadStage === "validating" ? "Validating media…" : `Uploading ${uploadProgress}%` : "Generate captions"}

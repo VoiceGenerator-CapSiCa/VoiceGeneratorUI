@@ -92,7 +92,7 @@ export async function waitForMediaReady(projectId: string, mediaAssetId: string,
   throw new ApiError("MEDIA_VALIDATION_TIMEOUT", "Media validation took too long. Please check the project status and try again.", 408);
 }
 
-export async function startTranscription(projectId: string, mediaAssetId: string, languageMode: "SINHALA" | "SINHALA_ENGLISH") {
+export async function startTranscription(projectId: string, mediaAssetId: string, languageMode: "SINHALA" | "ENGLISH" | "SINHALA_ENGLISH" | "AUTO") {
   return apiRequest<{ job: ProcessingJob; transcription: { id: string } }>(`/projects/${projectId}/transcriptions`, { method: "POST", headers: { "Idempotency-Key": crypto.randomUUID() }, body: JSON.stringify({ mediaAssetId, languageMode, generateWordTimes: true }) });
 }
 
