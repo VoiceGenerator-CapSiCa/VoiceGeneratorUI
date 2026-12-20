@@ -1,9 +1,11 @@
+import { getMediaContentType } from "@/lib/media-policy";
+
 export type ApiSuccess<T> = { success: true; data: T };
 export type ApiFailure = { success: false; error: { code: string; message: string; details?: unknown } };
 export type ApiResponse<T> = ApiSuccess<T> | ApiFailure;
 export type User = { id: string; email: string; displayName: string; role: string; createdAt: string };
 export type Project = { id: string; userId: string; name: string; status: "DRAFT" | "PROCESSING" | "READY" | "FAILED" | "ARCHIVED"; createdAt: string; updatedAt: string; mediaAssets: MediaAsset[]; _count?: { captionDocuments: number; exports: number } };
-export type MediaAsset = { id: string; projectId: string; originalFileName: string; storageKey: string; contentType: string; sizeBytes: string; status: "PENDING_UPLOAD" | "UPLOADED" | "PROCESSING" | "READY" | "FAILED"; uploadedAt?: string | null };
+export type MediaAsset = { id: string; projectId: string; originalFileName: string; storageKey: string; contentType: string; sizeBytes: string; durationMs?: string | null; status: "PENDING_UPLOAD" | "UPLOADING" | "VALIDATING" | "UPLOADED" | "PROCESSING" | "READY" | "FAILED"; uploadedAt?: string | null };
 export type ProcessingJob = { id: string; type: "TRANSCRIBE" | "GENERATE_CAPTIONS" | "EXPORT"; status: "QUEUED" | "ACTIVE" | "COMPLETED" | "FAILED" | "CANCELLED"; progress: number; currentStage?: string | null; projectId: string; transcriptionId?: string | null };
 export type CaptionSegment = { id: string; sequence: number; text: string; startMs: number; endMs: number; speakerId?: string | null; isEdited?: boolean };
 export type CaptionDocument = { id: string; projectId: string; version: number; segments: CaptionSegment[] };
@@ -41,18 +43,52 @@ export const projectsApi = {
   create: (name: string) => apiRequest<{ project: Project }>("/projects", { method: "POST", body: JSON.stringify({ name }) })
 };
 
-export async function uploadMedia(projectId: string, file: File): Promise<MediaAsset> {
-  const intent = await apiRequest<{ mediaAsset: MediaAsset; partSizeBytes: number; parts: Array<{ partNumber: number; url: string }> }>(`/projects/${projectId}/media/upload-intents`, { method: "POST", body: JSON.stringify({ fileName: file.name, contentType: file.type, sizeBytes: file.size, partSizeBytes: 10 * 1024 * 1024 }) });
+export type UploadProgress = { uploadedBytes: number; totalBytes: number; percent: number };
+
+export async function uploadMedia(projectId: string, file: File, options: { onProgress?: (progress: UploadProgress) => void; signal?: AbortSignal } = {}): Promise<MediaAsset> {
+  const intent = await apiRequest<{ mediaAsset: MediaAsset; partSizeBytes: number; parts: Array<{ partNumber: number; url: string }> }>(`/projects/${encodeURIComponent(projectId)}/media/upload-intents`, { method: "POST", body: JSON.stringify({ fileName: file.name, contentType: getMediaContentType(file), sizeBytes: file.size, partSizeBytes: 10 * 1024 * 1024 }), signal: options.signal });
   const completedParts: Array<{ partNumber: number; etag: string }> = [];
+  let uploadedBytes = 0;
   for (const part of intent.parts) {
     const start = (part.partNumber - 1) * intent.partSizeBytes;
-    const uploadResponse = await fetch(part.url, { method: "PUT", body: file.slice(start, Math.min(start + intent.partSizeBytes, file.size)) });
-    if (!uploadResponse.ok) throw new Error(`Media part ${part.partNumber} failed to upload.`);
-    const etag = uploadResponse.headers.get("ETag");
-    if (!etag) throw new Error("Object storage did not return an ETag.");
+    const chunk = file.slice(start, Math.min(start + intent.partSizeBytes, file.size));
+    let etag = "";
+    let lastError: unknown;
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      try {
+        const uploadResponse = await fetch(part.url, { method: "PUT", body: chunk, signal: options.signal });
+        if (!uploadResponse.ok) throw new Error(`Media part ${part.partNumber} failed with status ${uploadResponse.status}.`);
+        etag = uploadResponse.headers.get("ETag") ?? "";
+        if (!etag) throw new Error("Object storage did not return an ETag. Configure CORS to expose ETag.");
+        break;
+      } catch (error: unknown) {
+        lastError = error;
+        if (options.signal?.aborted || attempt === 3) throw error;
+        await new Promise((resolve) => window.setTimeout(resolve, 500 * attempt));
+      }
+    }
+    if (!etag) throw lastError instanceof Error ? lastError : new Error(`Media part ${part.partNumber} failed to upload.`);
     completedParts.push({ partNumber: part.partNumber, etag });
+    uploadedBytes += chunk.size;
+    options.onProgress?.({ uploadedBytes, totalBytes: file.size, percent: Math.round((uploadedBytes / file.size) * 100) });
   }
-  return (await apiRequest<{ mediaAsset: MediaAsset }>(`/projects/${projectId}/media/${intent.mediaAsset.id}/complete`, { method: "POST", body: JSON.stringify({ parts: completedParts }) })).mediaAsset;
+  return (await apiRequest<{ mediaAsset: MediaAsset }>(`/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(intent.mediaAsset.id)}/complete`, { method: "POST", body: JSON.stringify({ parts: completedParts }), signal: options.signal })).mediaAsset;
+}
+
+export async function getMediaAsset(projectId: string, mediaAssetId: string): Promise<MediaAsset> {
+  return (await apiRequest<{ mediaAsset: MediaAsset }>(`/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(mediaAssetId)}`)).mediaAsset;
+}
+
+export async function waitForMediaReady(projectId: string, mediaAssetId: string, options: { signal?: AbortSignal; timeoutMs?: number } = {}): Promise<MediaAsset> {
+  const deadline = Date.now() + (options.timeoutMs ?? 5 * 60 * 1000);
+  while (Date.now() < deadline) {
+    const mediaAsset = await getMediaAsset(projectId, mediaAssetId);
+    if (mediaAsset.status === "READY") return mediaAsset;
+    if (mediaAsset.status === "FAILED") throw new ApiError("MEDIA_VALIDATION_FAILED", "The uploaded media failed validation. Please choose a valid media file.", 422);
+    if (options.signal?.aborted) throw new DOMException("Upload cancelled.", "AbortError");
+    await new Promise((resolve) => window.setTimeout(resolve, 1500));
+  }
+  throw new ApiError("MEDIA_VALIDATION_TIMEOUT", "Media validation took too long. Please check the project status and try again.", 408);
 }
 
 export async function startTranscription(projectId: string, mediaAssetId: string, languageMode: "SINHALA" | "SINHALA_ENGLISH") {
