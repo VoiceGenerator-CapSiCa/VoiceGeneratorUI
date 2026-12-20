@@ -101,7 +101,7 @@ export function LandingPage() {
   return <main className="landing-page">
     <header className="landing-header">
       <div className="landing-nav landing-container">
-        <Link className="landing-brand" href="/"><BrandMark /><strong>Katha<span>Flow</span></strong></Link>
+        <Link className="landing-brand" href="/"><BrandMark /><strong>creator<span>.lk</span></strong></Link>
         <nav className="landing-nav-links" aria-label="Marketing navigation">
           <a href="#features">Features</a>
           <a href="#how-it-works">How It Works</a>
