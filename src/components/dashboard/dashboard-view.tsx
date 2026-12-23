@@ -15,6 +15,10 @@ export function DashboardView() {
   useEffect(() => {
     void projectsApi.list().then((projectResult) => { setProjects(projectResult.items); });
   }, []);
+  const deleteProject = async (projectId: string) => {
+    await projectsApi.delete(projectId);
+    setProjects((current) => current.filter((project) => project.id !== projectId));
+  };
   return (
     <div className="dashboard-page page-stack">
       <div className="welcome-heading">
@@ -56,7 +60,7 @@ export function DashboardView() {
           </div>
           <Link className="button button-secondary" href="/projects">View all projects <ArrowRight size={14} /></Link>
         </div>
-        <ProjectTable projects={projects.slice(0, 5).map(toProjectTableItem)} />
+        <ProjectTable projects={projects.slice(0, 5).map(toProjectTableItem)} onDeleteProject={deleteProject} />
       </section>
     </div>
   );

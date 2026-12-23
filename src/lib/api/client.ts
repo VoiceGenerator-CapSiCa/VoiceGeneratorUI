@@ -44,7 +44,8 @@ export const authApi = {
 export const projectsApi = {
   list: () => apiRequest<{ items: Project[]; nextCursor: string | null }>("/projects"),
   get: (projectId: string) => apiRequest<{ project: Project & { captionDocuments?: CaptionDocument[]; jobs?: ProcessingJob[] } }>(`/projects/${encodeURIComponent(projectId)}`),
-  create: (name: string) => apiRequest<{ project: Project }>("/projects", { method: "POST", body: JSON.stringify({ name }) })
+  create: (name: string) => apiRequest<{ project: Project }>("/projects", { method: "POST", body: JSON.stringify({ name }) }),
+  delete: (projectId: string) => apiRequest<void>(`/projects/${encodeURIComponent(projectId)}`, { method: "DELETE" })
 };
 
 export type UploadProgress = { uploadedBytes: number; totalBytes: number; percent: number };

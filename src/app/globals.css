@@ -47,6 +47,20 @@ button:disabled { cursor: not-allowed; }
 .editor-actions { display: flex; align-items: center; gap: 8px; }
 .save-message { color: #15803d; }
 .empty-state { min-height: 240px; display: grid; place-items: center; align-content: center; gap: 8px; text-align: center; }
+.project-actions { position: relative; display: inline-flex; }
+.project-action-menu { position: absolute; z-index: 5; top: calc(100% + 4px); right: 0; display: grid; min-width: 155px; padding: 5px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); box-shadow: 0 10px 25px rgb(15 23 42 / 13%); }
+.project-action-menu a, .project-action-menu button { display: flex; min-height: 32px; align-items: center; gap: 7px; padding: 0 9px; border-radius: 6px; color: var(--ink); background: transparent; font-size: 11px; text-align: left; }
+.project-action-menu a:hover, .project-action-menu button:hover { background: var(--purple-soft); }
+.project-action-menu .project-delete-action { color: #b42318; }
+.modal-backdrop { position: fixed; z-index: 40; inset: 0; display: grid; place-items: center; padding: 20px; background: rgb(15 23 42 / 42%); }
+.delete-dialog { position: relative; width: min(100%, 410px); padding: 25px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 20px 50px rgb(15 23 42 / 20%); }
+.dialog-close { position: absolute; top: 14px; right: 14px; display: grid; width: 28px; height: 28px; place-items: center; color: var(--muted); background: transparent; }
+.delete-dialog-icon { display: grid; width: 36px; height: 36px; place-items: center; margin-bottom: 14px; border-radius: 9px; color: #b42318; background: #fef3f2; }
+.delete-dialog h2 { margin: 0 0 8px; font-size: 18px; }
+.delete-dialog p { margin: 0; color: var(--muted-strong); font-size: 12px; line-height: 1.55; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
+.button-danger { color: #fff; background: #c4322d; }
+.button-danger:hover { background: #a82723; }
 
 .sr-only {
   position: absolute;
