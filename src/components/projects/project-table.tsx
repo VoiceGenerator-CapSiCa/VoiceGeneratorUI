@@ -15,25 +15,65 @@ export type ProjectTableItem = {
 
 export function ProjectTable({ projects, onDeleteProject }: { projects: ProjectTableItem[]; onDeleteProject: (projectId: string) => Promise<void> }) {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [menuPosition, setMenuPosition] = useState<{ top: number; left: number } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<ProjectTableItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const menuRef = useRef<HTMLDivElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const closeMenu = (event: PointerEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) setOpenMenuId(null);
+      const target = event.target as Node;
+      if (!menuRef.current?.contains(target) && !popupRef.current?.contains(target)) {
+        setOpenMenuId(null);
+        setMenuPosition(null);
+      }
     };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpenMenuId(null);
+      if (event.key === "Escape") {
+        setOpenMenuId(null);
+        setMenuPosition(null);
+      }
+    };
+    const closeOnViewportChange = () => {
+      setOpenMenuId(null);
+      setMenuPosition(null);
     };
     document.addEventListener("pointerdown", closeMenu);
     document.addEventListener("keydown", closeOnEscape);
+    window.addEventListener("resize", closeOnViewportChange);
+    window.addEventListener("scroll", closeOnViewportChange, true);
     return () => {
       document.removeEventListener("pointerdown", closeMenu);
       document.removeEventListener("keydown", closeOnEscape);
+      window.removeEventListener("resize", closeOnViewportChange);
+      window.removeEventListener("scroll", closeOnViewportChange, true);
     };
   }, []);
+
+  const toggleMenu = (projectId: string, button: HTMLButtonElement) => {
+    if (openMenuId === projectId) {
+      setOpenMenuId(null);
+      setMenuPosition(null);
+      return;
+    }
+
+    const bounds = button.getBoundingClientRect();
+    const menuWidth = 155;
+    const menuHeight = 82;
+    const viewportPadding = 8;
+    const opensAbove = bounds.bottom + menuHeight + viewportPadding > window.innerHeight;
+    const top = opensAbove
+      ? Math.max(viewportPadding, bounds.top - menuHeight - 4)
+      : Math.min(window.innerHeight - menuHeight - viewportPadding, bounds.bottom + 4);
+    const left = Math.min(
+      Math.max(viewportPadding, bounds.right - menuWidth),
+      window.innerWidth - menuWidth - viewportPadding
+    );
+    setMenuPosition({ top, left });
+    setOpenMenuId(projectId);
+  };
 
   const confirmDelete = async () => {
     if (!pendingDelete) return;
@@ -74,11 +114,7 @@ export function ProjectTable({ projects, onDeleteProject }: { projects: ProjectT
               <td>{project.lastEdited}</td>
               <td>
                 <div className="project-actions" ref={openMenuId === project.id ? menuRef : undefined}>
-                  <button className="table-action" type="button" aria-label={`More actions for ${project.name}`} aria-expanded={openMenuId === project.id} onClick={() => setOpenMenuId((current) => current === project.id ? null : project.id)}><MoreHorizontal size={16} /></button>
-                  {openMenuId === project.id ? <div className="project-action-menu" role="menu">
-                    <Link href={`/projects/${project.id}/editor`} role="menuitem" onClick={() => setOpenMenuId(null)}>Open editor</Link>
-                    <button type="button" role="menuitem" className="project-delete-action" onClick={() => { setOpenMenuId(null); setDeleteError(""); setPendingDelete(project); }}><Trash2 size={13} /> Delete</button>
-                  </div> : null}
+                  <button className="table-action" type="button" aria-label={`More actions for ${project.name}`} aria-expanded={openMenuId === project.id} onClick={(event) => toggleMenu(project.id, event.currentTarget)}><MoreHorizontal size={16} /></button>
                 </div>
               </td>
             </tr>
@@ -86,6 +122,10 @@ export function ProjectTable({ projects, onDeleteProject }: { projects: ProjectT
         </tbody>
       </table>
       </div>
+      {openMenuId && menuPosition ? <div ref={popupRef} className="project-action-menu" role="menu" style={{ top: menuPosition.top, left: menuPosition.left }}>
+        <Link href={`/projects/${openMenuId}/editor`} role="menuitem" onClick={() => { setOpenMenuId(null); setMenuPosition(null); }}>Open editor</Link>
+        <button type="button" role="menuitem" className="project-delete-action" onClick={() => { const project = projects.find((item) => item.id === openMenuId); setOpenMenuId(null); setMenuPosition(null); setDeleteError(""); if (project) setPendingDelete(project); }}><Trash2 size={13} /> Delete</button>
+      </div> : null}
       {pendingDelete ? <div className="modal-backdrop" role="presentation">
         <section className="delete-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-project-title" aria-describedby="delete-project-description">
           <button className="dialog-close" type="button" aria-label="Close delete dialog" onClick={() => setPendingDelete(null)} disabled={isDeleting}><X size={17} /></button>
