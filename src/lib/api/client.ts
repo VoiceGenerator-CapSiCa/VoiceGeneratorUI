@@ -8,6 +8,7 @@ export type User = { id: string; email: string; displayName: string; role: strin
 export type Project = { id: string; userId: string; name: string; status: "DRAFT" | "PROCESSING" | "READY" | "FAILED" | "ARCHIVED"; createdAt: string; updatedAt: string; mediaAssets: MediaAsset[]; _count?: { captionDocuments: number; exports: number } };
 export type MediaAsset = { id: string; projectId: string; originalFileName: string; storageKey: string; contentType: string; sizeBytes: string; durationMs?: string | null; audioStorageKey?: string | null; audioPreparationStatus?: "PENDING" | "PROCESSING" | "READY" | "FAILED"; audioDurationMs?: string | null; status: "PENDING_UPLOAD" | "UPLOADING" | "VALIDATING" | "UPLOADED" | "PROCESSING" | "READY" | "FAILED"; uploadedAt?: string | null };
 export type ProcessingJob = { id: string; type: "TRANSCRIBE" | "GENERATE_CAPTIONS" | "EXPORT"; status: "QUEUED" | "ACTIVE" | "COMPLETED" | "FAILED" | "CANCELLED"; progress: number; currentStage?: string | null; projectId: string; transcriptionId?: string | null };
+export type TranscriptionProvider = "WHISPER" | "GOOGLE_GEMINI";
 export type ExportFormat = "SRT" | "VTT" | "TXT" | "JSON" | "MP4";
 export type ExportRecord = { id: string; format: ExportFormat; status: "QUEUED" | "PROCESSING" | "COMPLETED" | "FAILED"; storageKey?: string | null; contentType?: string | null; errorCode?: string | null; completedAt?: string | null };
 export type CaptionSegment = { id: string; sequence: number; text: string; startMs: number; endMs: number; speakerId?: string | null; isEdited?: boolean };
@@ -101,8 +102,12 @@ export async function waitForMediaReady(projectId: string, mediaAssetId: string,
   throw new ApiError("MEDIA_VALIDATION_TIMEOUT", "Media validation took too long. Please check the project status and try again.", 408);
 }
 
-export async function startTranscription(projectId: string, mediaAssetId: string, languageMode: "SINHALA" | "ENGLISH" | "SINHALA_ENGLISH" | "AUTO") {
-  return apiRequest<{ job: ProcessingJob; transcription: { id: string } }>(`/projects/${projectId}/transcriptions`, { method: "POST", headers: { "Idempotency-Key": crypto.randomUUID() }, body: JSON.stringify({ mediaAssetId, languageMode, generateWordTimes: true }) });
+export async function startTranscription(projectId: string, mediaAssetId: string, languageMode: "SINHALA" | "ENGLISH" | "SINHALA_ENGLISH" | "AUTO", options: { provider?: TranscriptionProvider; googleApiKey?: string } = {}) {
+  return apiRequest<{ job: ProcessingJob; transcription: { id: string } }>(`/projects/${projectId}/transcriptions`, {
+    method: "POST",
+    headers: { "Idempotency-Key": crypto.randomUUID() },
+    body: JSON.stringify({ mediaAssetId, languageMode, generateWordTimes: true, provider: options.provider ?? "WHISPER", ...(options.googleApiKey ? { googleApiKey: options.googleApiKey } : {}) })
+  });
 }
 
 export const jobsApi = { get: (jobId: string) => apiRequest<{ job: ProcessingJob }>(`/jobs/${jobId}`) };
