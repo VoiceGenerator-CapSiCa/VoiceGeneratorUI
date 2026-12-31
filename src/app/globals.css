@@ -383,6 +383,13 @@ button:disabled { cursor: not-allowed; }
   .landing-export { font-size: 8px; }
 }
 
+.google-key-field { grid-column: 1 / -1; }
+.secret-field { position: relative; display: block; }
+.secret-field input { padding-right: 38px; }
+.secret-toggle { position: absolute; top: 50%; right: 8px; display: grid; width: 24px; height: 24px; padding: 0; place-items: center; border: 0; color: #687a98; background: transparent; transform: translateY(-50%); cursor: pointer; }
+.secret-toggle:hover { color: var(--purple); }
+.field-hint { color: #8090a9; font-size: 9px; font-weight: 400; }
+
 /* Interactive caption editor */
 .editor-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; }
 .editor-toolbar button { display: inline-flex; min-height: 30px; align-items: center; gap: 5px; padding: 0 9px; border: 1px solid var(--line); border-radius: 6px; color: #304665; background: #fff; font: inherit; font-size: 10px; cursor: pointer; }

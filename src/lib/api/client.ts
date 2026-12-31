@@ -6,8 +6,9 @@ export type ApiFailure = { success: false; error: { code: string; message: strin
 export type ApiResponse<T> = ApiSuccess<T> | ApiFailure;
 export type User = { id: string; email: string; displayName: string; role: string; createdAt: string };
 export type Project = { id: string; userId: string; name: string; status: "DRAFT" | "PROCESSING" | "READY" | "FAILED" | "ARCHIVED"; createdAt: string; updatedAt: string; mediaAssets: MediaAsset[]; _count?: { captionDocuments: number; exports: number } };
-export type MediaAsset = { id: string; projectId: string; originalFileName: string; storageKey: string; contentType: string; sizeBytes: string; durationMs?: string | null; audioStorageKey?: string | null; audioPreparationStatus?: "PENDING" | "PROCESSING" | "READY" | "FAILED"; audioDurationMs?: string | null; status: "PENDING_UPLOAD" | "UPLOADING" | "VALIDATING" | "UPLOADED" | "PROCESSING" | "READY" | "FAILED"; uploadedAt?: string | null };
+export type MediaAsset = { id: string; projectId: string; originalFileName: string; storageKey: string; contentType: string; sizeBytes: string; durationMs?: string | null; audioStorageKey?: string | null; audioPreparationStatus?: "PENDING" | "PROCESSING" | "READY" | "FAILED"; audioDurationMs?: string | null; metadata?: { validationError?: { message?: string } } | null; audioDiagnostics?: { error?: { message?: string } } | null; status: "PENDING_UPLOAD" | "UPLOADING" | "VALIDATING" | "UPLOADED" | "PROCESSING" | "READY" | "FAILED"; uploadedAt?: string | null };
 export type ProcessingJob = { id: string; type: "TRANSCRIBE" | "GENERATE_CAPTIONS" | "EXPORT"; status: "QUEUED" | "ACTIVE" | "COMPLETED" | "FAILED" | "CANCELLED"; progress: number; currentStage?: string | null; projectId: string; transcriptionId?: string | null };
+export type TranscriptionProvider = "WHISPER" | "GOOGLE_GEMINI";
 export type ExportFormat = "SRT" | "VTT" | "TXT" | "JSON" | "MP4";
 export type ExportRecord = { id: string; format: ExportFormat; status: "QUEUED" | "PROCESSING" | "COMPLETED" | "FAILED"; storageKey?: string | null; contentType?: string | null; errorCode?: string | null; completedAt?: string | null };
 export type CaptionSegment = { id: string; sequence: number; text: string; startMs: number; endMs: number; speakerId?: string | null; isEdited?: boolean };
@@ -50,7 +51,7 @@ export const projectsApi = {
 
 export type UploadProgress = { uploadedBytes: number; totalBytes: number; percent: number };
 
-export async function uploadMedia(projectId: string, file: File, options: { onProgress?: (progress: UploadProgress) => void; signal?: AbortSignal } = {}): Promise<MediaAsset> {
+export async function uploadMedia(projectId: string, file: File, options: { onProgress?: (progress: UploadProgress) => void; onFinalizing?: () => void; signal?: AbortSignal } = {}): Promise<MediaAsset> {
   const intent = await apiRequest<{ mediaAsset: MediaAsset; partSizeBytes: number; parts: Array<{ partNumber: number; url: string }> }>(`/projects/${encodeURIComponent(projectId)}/media/upload-intents`, { method: "POST", body: JSON.stringify({ fileName: file.name, contentType: getMediaContentType(file), sizeBytes: file.size, partSizeBytes: 10 * 1024 * 1024 }), signal: options.signal });
   const completedParts: Array<{ partNumber: number; etag: string }> = [];
   let uploadedBytes = 0;
@@ -77,6 +78,7 @@ export async function uploadMedia(projectId: string, file: File, options: { onPr
     uploadedBytes += chunk.size;
     options.onProgress?.({ uploadedBytes, totalBytes: file.size, percent: Math.round((uploadedBytes / file.size) * 100) });
   }
+  options.onFinalizing?.();
   return (await apiRequest<{ mediaAsset: MediaAsset }>(`/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(intent.mediaAsset.id)}/complete`, { method: "POST", body: JSON.stringify({ parts: completedParts }), signal: options.signal })).mediaAsset;
 }
 
@@ -93,16 +95,20 @@ export async function waitForMediaReady(projectId: string, mediaAssetId: string,
   while (Date.now() < deadline) {
     const mediaAsset = await getMediaAsset(projectId, mediaAssetId);
     if (mediaAsset.status === "READY" && mediaAsset.audioPreparationStatus === "READY") return mediaAsset;
-    if (mediaAsset.status === "FAILED") throw new ApiError("MEDIA_VALIDATION_FAILED", "The uploaded media failed validation. Please choose a valid media file.", 422);
-    if (mediaAsset.audioPreparationStatus === "FAILED") throw new ApiError("AUDIO_PREPARATION_FAILED", "The media audio could not be prepared for transcription.", 422);
+    if (mediaAsset.status === "FAILED") throw new ApiError("MEDIA_VALIDATION_FAILED", mediaAsset.metadata?.validationError?.message ?? "The uploaded media failed validation. Please choose a valid media file.", 422);
+    if (mediaAsset.audioPreparationStatus === "FAILED") throw new ApiError("AUDIO_PREPARATION_FAILED", mediaAsset.audioDiagnostics?.error?.message ?? "The media audio could not be prepared for transcription.", 422);
     if (options.signal?.aborted) throw new DOMException("Upload cancelled.", "AbortError");
     await new Promise((resolve) => window.setTimeout(resolve, 1500));
   }
   throw new ApiError("MEDIA_VALIDATION_TIMEOUT", "Media validation took too long. Please check the project status and try again.", 408);
 }
 
-export async function startTranscription(projectId: string, mediaAssetId: string, languageMode: "SINHALA" | "ENGLISH" | "SINHALA_ENGLISH" | "AUTO") {
-  return apiRequest<{ job: ProcessingJob; transcription: { id: string } }>(`/projects/${projectId}/transcriptions`, { method: "POST", headers: { "Idempotency-Key": crypto.randomUUID() }, body: JSON.stringify({ mediaAssetId, languageMode, generateWordTimes: true }) });
+export async function startTranscription(projectId: string, mediaAssetId: string, languageMode: "SINHALA" | "ENGLISH" | "SINHALA_ENGLISH" | "AUTO", options: { provider?: TranscriptionProvider; googleApiKey?: string } = {}) {
+  return apiRequest<{ job: ProcessingJob; transcription: { id: string } }>(`/projects/${projectId}/transcriptions`, {
+    method: "POST",
+    headers: { "Idempotency-Key": crypto.randomUUID() },
+    body: JSON.stringify({ mediaAssetId, languageMode, generateWordTimes: true, provider: options.provider ?? "WHISPER", ...(options.googleApiKey ? { googleApiKey: options.googleApiKey } : {}) })
+  });
 }
 
 export const jobsApi = { get: (jobId: string) => apiRequest<{ job: ProcessingJob }>(`/jobs/${jobId}`) };

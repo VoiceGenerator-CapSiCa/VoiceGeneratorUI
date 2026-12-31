@@ -2,7 +2,7 @@
 
 import { ChangeEvent, DragEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CloudUpload, Sparkles } from "lucide-react";
+import { CloudUpload, Eye, EyeOff, Sparkles } from "lucide-react";
 import { ApiError, projectsApi, startTranscription, uploadMedia, waitForMediaReady } from "@/lib/api/client";
 import { mediaAcceptAttribute, validateMediaFile } from "@/lib/media-policy";
 
@@ -11,10 +11,12 @@ export function CreateCaptionsForm() {
   const [file, setFile] = useState<File | null>(null);
   const [projectName, setProjectName] = useState("");
   const [language, setLanguage] = useState("si-en");
+  const [googleApiKey, setGoogleApiKey] = useState("");
+  const [showGoogleApiKey, setShowGoogleApiKey] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
-  const [uploadStage, setUploadStage] = useState<"uploading" | "validating" | null>(null);
+  const [uploadStage, setUploadStage] = useState<"uploading" | "finalizing" | "validating" | null>(null);
   const [error, setError] = useState("");
 
   function acceptFile(nextFile: File | undefined) {
@@ -41,12 +43,15 @@ export function CreateCaptionsForm() {
   }
 
   async function generateCaptions() {
-    if (!file || !projectName.trim() || busy) return;
+    if (!file || !projectName.trim() || !googleApiKey.trim() || busy) return;
     setBusy(true); setError("");
     try {
       const { project } = await projectsApi.create(projectName.trim());
       setUploadStage("uploading");
-      const mediaAsset = await uploadMedia(project.id, file, { onProgress: ({ percent }) => setUploadProgress(percent) });
+      const mediaAsset = await uploadMedia(project.id, file, {
+        onProgress: ({ percent }) => setUploadProgress(percent),
+        onFinalizing: () => setUploadStage("finalizing")
+      });
       setUploadStage("validating");
       const validatedMedia = await waitForMediaReady(project.id, mediaAsset.id);
       const languageMode = language === "si"
@@ -56,7 +61,7 @@ export function CreateCaptionsForm() {
           : language === "auto"
             ? "AUTO"
             : "SINHALA_ENGLISH";
-      const { job } = await startTranscription(project.id, validatedMedia.id, languageMode);
+      const { job } = await startTranscription(project.id, validatedMedia.id, languageMode, { provider: "GOOGLE_GEMINI", googleApiKey: googleApiKey.trim() });
       sessionStorage.setItem("creatorlk:processing", JSON.stringify({ projectId: project.id, jobId: job.id, fileName: file.name }));
       router.push(`/projects/${project.id}/processing`);
     } catch (cause) {
@@ -96,13 +101,36 @@ export function CreateCaptionsForm() {
             <option value="auto">Auto detect</option>
           </select>
         </label>
+        <label className="field google-key-field">
+          <span>Google AI API key</span>
+          <span className="secret-field">
+            <input
+              type={showGoogleApiKey ? "text" : "password"}
+              value={googleApiKey}
+              onChange={(event) => setGoogleApiKey(event.target.value)}
+              placeholder="Paste your Google AI Studio key"
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <button className="secret-toggle" type="button" aria-label={showGoogleApiKey ? "Hide Google AI API key" : "Show Google AI API key"} onClick={() => setShowGoogleApiKey((visible) => !visible)}>
+              {showGoogleApiKey ? <EyeOff size={14} /> : <Eye size={14} />}
+            </button>
+          </span>
+          <small className="field-hint">Your key is used for this caption job and encrypted before it is queued.</small>
+        </label>
       </div>
 
       <div className="create-card-footer">
-        <p>Whisper transcribes the prepared audio and keeps word-level timings.</p>
+        <p>{uploadStage === "validating" ? "Validating the uploaded media and preparing audio in background workers…" : "Google AI transcribes the prepared audio and creates timestamped caption blocks."}</p>
         {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="button button-primary" type="button" disabled={!file || !projectName.trim() || busy} onClick={() => void generateCaptions()}>
-          <Sparkles size={15} /> {busy ? uploadStage === "validating" ? "Validating media…" : `Uploading ${uploadProgress}%` : "Generate captions"}
+        <button className="button button-primary" type="button" disabled={!file || !projectName.trim() || !googleApiKey.trim() || busy} onClick={() => void generateCaptions()}>
+          <Sparkles size={15} /> {busy
+            ? uploadStage === "validating"
+              ? "Validating media…"
+              : uploadStage === "finalizing"
+                ? "Finalizing upload…"
+                : `Uploading ${uploadProgress}%`
+            : "Generate captions"}
         </button>
       </div>
     </div>

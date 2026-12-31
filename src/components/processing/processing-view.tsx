@@ -9,7 +9,7 @@ import { ApiError, jobsApi, type ProcessingJob } from "@/lib/api/client";
 const steps = [
   { label: "Uploading", complete: true },
   { label: "Extracting Audio", complete: true },
-  { label: "Recognizing Speech", active: true },
+  { label: "Google AI Transcription", active: true },
   { label: "Generating Timestamps" },
   { label: "Preparing Captions" }
 ];
