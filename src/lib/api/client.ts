@@ -6,7 +6,7 @@ export type ApiFailure = { success: false; error: { code: string; message: strin
 export type ApiResponse<T> = ApiSuccess<T> | ApiFailure;
 export type User = { id: string; email: string; displayName: string; role: string; createdAt: string };
 export type Project = { id: string; userId: string; name: string; status: "DRAFT" | "PROCESSING" | "READY" | "FAILED" | "ARCHIVED"; createdAt: string; updatedAt: string; mediaAssets: MediaAsset[]; _count?: { captionDocuments: number; exports: number } };
-export type MediaAsset = { id: string; projectId: string; originalFileName: string; storageKey: string; contentType: string; sizeBytes: string; durationMs?: string | null; audioStorageKey?: string | null; audioPreparationStatus?: "PENDING" | "PROCESSING" | "READY" | "FAILED"; audioDurationMs?: string | null; status: "PENDING_UPLOAD" | "UPLOADING" | "VALIDATING" | "UPLOADED" | "PROCESSING" | "READY" | "FAILED"; uploadedAt?: string | null };
+export type MediaAsset = { id: string; projectId: string; originalFileName: string; storageKey: string; contentType: string; sizeBytes: string; durationMs?: string | null; audioStorageKey?: string | null; audioPreparationStatus?: "PENDING" | "PROCESSING" | "READY" | "FAILED"; audioDurationMs?: string | null; metadata?: { validationError?: { message?: string } } | null; audioDiagnostics?: { error?: { message?: string } } | null; status: "PENDING_UPLOAD" | "UPLOADING" | "VALIDATING" | "UPLOADED" | "PROCESSING" | "READY" | "FAILED"; uploadedAt?: string | null };
 export type ProcessingJob = { id: string; type: "TRANSCRIBE" | "GENERATE_CAPTIONS" | "EXPORT"; status: "QUEUED" | "ACTIVE" | "COMPLETED" | "FAILED" | "CANCELLED"; progress: number; currentStage?: string | null; projectId: string; transcriptionId?: string | null };
 export type TranscriptionProvider = "WHISPER" | "GOOGLE_GEMINI";
 export type ExportFormat = "SRT" | "VTT" | "TXT" | "JSON" | "MP4";
@@ -95,8 +95,8 @@ export async function waitForMediaReady(projectId: string, mediaAssetId: string,
   while (Date.now() < deadline) {
     const mediaAsset = await getMediaAsset(projectId, mediaAssetId);
     if (mediaAsset.status === "READY" && mediaAsset.audioPreparationStatus === "READY") return mediaAsset;
-    if (mediaAsset.status === "FAILED") throw new ApiError("MEDIA_VALIDATION_FAILED", "The uploaded media failed validation. Please choose a valid media file.", 422);
-    if (mediaAsset.audioPreparationStatus === "FAILED") throw new ApiError("AUDIO_PREPARATION_FAILED", "The media audio could not be prepared for transcription.", 422);
+    if (mediaAsset.status === "FAILED") throw new ApiError("MEDIA_VALIDATION_FAILED", mediaAsset.metadata?.validationError?.message ?? "The uploaded media failed validation. Please choose a valid media file.", 422);
+    if (mediaAsset.audioPreparationStatus === "FAILED") throw new ApiError("AUDIO_PREPARATION_FAILED", mediaAsset.audioDiagnostics?.error?.message ?? "The media audio could not be prepared for transcription.", 422);
     if (options.signal?.aborted) throw new DOMException("Upload cancelled.", "AbortError");
     await new Promise((resolve) => window.setTimeout(resolve, 1500));
   }

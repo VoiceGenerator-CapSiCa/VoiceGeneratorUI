@@ -121,7 +121,7 @@ export function CreateCaptionsForm() {
       </div>
 
       <div className="create-card-footer">
-        <p>Google AI transcribes the prepared audio and creates timestamped caption blocks.</p>
+        <p>{uploadStage === "validating" ? "Validating the uploaded media and preparing audio in background workers…" : "Google AI transcribes the prepared audio and creates timestamped caption blocks."}</p>
         {error && <p className="form-error" role="alert">{error}</p>}
         <button className="button button-primary" type="button" disabled={!file || !projectName.trim() || !googleApiKey.trim() || busy} onClick={() => void generateCaptions()}>
           <Sparkles size={15} /> {busy
