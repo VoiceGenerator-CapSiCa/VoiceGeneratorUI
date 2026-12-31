@@ -51,7 +51,7 @@ export const projectsApi = {
 
 export type UploadProgress = { uploadedBytes: number; totalBytes: number; percent: number };
 
-export async function uploadMedia(projectId: string, file: File, options: { onProgress?: (progress: UploadProgress) => void; signal?: AbortSignal } = {}): Promise<MediaAsset> {
+export async function uploadMedia(projectId: string, file: File, options: { onProgress?: (progress: UploadProgress) => void; onFinalizing?: () => void; signal?: AbortSignal } = {}): Promise<MediaAsset> {
   const intent = await apiRequest<{ mediaAsset: MediaAsset; partSizeBytes: number; parts: Array<{ partNumber: number; url: string }> }>(`/projects/${encodeURIComponent(projectId)}/media/upload-intents`, { method: "POST", body: JSON.stringify({ fileName: file.name, contentType: getMediaContentType(file), sizeBytes: file.size, partSizeBytes: 10 * 1024 * 1024 }), signal: options.signal });
   const completedParts: Array<{ partNumber: number; etag: string }> = [];
   let uploadedBytes = 0;
@@ -78,6 +78,7 @@ export async function uploadMedia(projectId: string, file: File, options: { onPr
     uploadedBytes += chunk.size;
     options.onProgress?.({ uploadedBytes, totalBytes: file.size, percent: Math.round((uploadedBytes / file.size) * 100) });
   }
+  options.onFinalizing?.();
   return (await apiRequest<{ mediaAsset: MediaAsset }>(`/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(intent.mediaAsset.id)}/complete`, { method: "POST", body: JSON.stringify({ parts: completedParts }), signal: options.signal })).mediaAsset;
 }
 

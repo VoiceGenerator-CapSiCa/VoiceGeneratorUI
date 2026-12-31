@@ -16,7 +16,7 @@ export function CreateCaptionsForm() {
   const [isDragging, setIsDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
-  const [uploadStage, setUploadStage] = useState<"uploading" | "validating" | null>(null);
+  const [uploadStage, setUploadStage] = useState<"uploading" | "finalizing" | "validating" | null>(null);
   const [error, setError] = useState("");
 
   function acceptFile(nextFile: File | undefined) {
@@ -48,7 +48,10 @@ export function CreateCaptionsForm() {
     try {
       const { project } = await projectsApi.create(projectName.trim());
       setUploadStage("uploading");
-      const mediaAsset = await uploadMedia(project.id, file, { onProgress: ({ percent }) => setUploadProgress(percent) });
+      const mediaAsset = await uploadMedia(project.id, file, {
+        onProgress: ({ percent }) => setUploadProgress(percent),
+        onFinalizing: () => setUploadStage("finalizing")
+      });
       setUploadStage("validating");
       const validatedMedia = await waitForMediaReady(project.id, mediaAsset.id);
       const languageMode = language === "si"
@@ -121,7 +124,13 @@ export function CreateCaptionsForm() {
         <p>Google AI transcribes the prepared audio and creates timestamped caption blocks.</p>
         {error && <p className="form-error" role="alert">{error}</p>}
         <button className="button button-primary" type="button" disabled={!file || !projectName.trim() || !googleApiKey.trim() || busy} onClick={() => void generateCaptions()}>
-          <Sparkles size={15} /> {busy ? uploadStage === "validating" ? "Validating media…" : `Uploading ${uploadProgress}%` : "Generate captions"}
+          <Sparkles size={15} /> {busy
+            ? uploadStage === "validating"
+              ? "Validating media…"
+              : uploadStage === "finalizing"
+                ? "Finalizing upload…"
+                : `Uploading ${uploadProgress}%`
+            : "Generate captions"}
         </button>
       </div>
     </div>
